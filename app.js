@@ -50,7 +50,7 @@ function showPublicTournament(){
 }
 $('#login-form').addEventListener('submit',async e=>{
  e.preventDefault();
- const email=(CONFIG.adminEmail||'admin@pichanga.test').trim().toLowerCase(),password=$('#password').value;
+ const email=(CONFIG.adminEmail||'pichanga.admin@gmail.com').trim().toLowerCase(),password=$('#password').value;
  const submit=$('#login-submit');submit.disabled=true;submit.textContent='Verificando...';
  $('#login-error').textContent='';
  if(!supabase){$('#login-error').textContent='No hay conexión con Supabase. Revisa config.js y vuelve a cargar.';submit.disabled=false;submit.textContent='Ingresar al panel';return}
@@ -58,7 +58,7 @@ $('#login-form').addEventListener('submit',async e=>{
   const {data,error}=await supabase.auth.signInWithPassword({email,password});
   if(error){
    const message=error.message||'Error de autenticación';
-   $('#login-error').textContent=/invalid login credentials/i.test(message)?'Usuario interno o contraseña incorrectos. Verifica que hayas creado admin@pichanga.test en Supabase → Authentication → Users y que tenga la contraseña correcta.':message;
+   $('#login-error').textContent=/invalid login credentials/i.test(message)?'Usuario interno o contraseña incorrectos. Verifica que hayas creado pichanga.admin@gmail.com en Supabase → Authentication → Users y que tenga la contraseña correcta.':message;
    return;
   }
   if((data.user?.email||'').toLowerCase()!==email){
