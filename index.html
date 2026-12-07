@@ -1,64 +1,101 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7f9fc"><meta name="description" content="Resultados en vivo, clasificación y goleadores del torneo PICHANGA de fútbol 7.">
-  <title>PICHANGA | Torneo de fútbol 7</title><link rel="stylesheet" href="styles.css">
-  <script>window.onerror=function(message,source,line,column,error){var detail=String(message)+' (línea '+line+')';var label=document.getElementById('connection-label');if(label)label.textContent='Error JS: '+detail;var toast=document.getElementById('toast');if(toast){toast.textContent=detail;toast.classList.add('show')}console.error('PICHANGA:',message,source,line,column,error);return false};</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a14">
+  <meta name="description" content="Equipos, partidos, resultados y clasificación del torneo PICHANGA de fútbol 7.">
+  <title>PICHANGA | Torneo de fútbol 7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script><script defer src="app.js" onerror="document.getElementById('connection-label').textContent='No se pudo cargar app.js';"></script>
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
-<header id="public-header" class="topbar"><a class="brand" href="#" aria-label="PICHANGA inicio"><span class="brand-ball">P</span><span>PICHANGA<small>TORNEO DE FÚTBOL 7</small></span></a><span class="live-pill"><i></i> <span id="connection-label">Cargando torneo</span></span><button id="admin-open" class="btn btn-outline" type="button" onclick="document.getElementById('admin-modal').classList.remove('hidden')">Administrar</button></header>
-<main id="public-site" class="container">
-  <section class="hero"><div><p class="eyebrow">EL TORNEO CUMPLEAÑERO</p><h1>La pichanga<br><span>se vive aquí.</span></h1><p class="hero-copy">Sigue los partidos, revisa la tabla y descubre quién lleva más goles.</p><div class="hero-meta"><span>⚽ 0 equipos</span><span>🏆 Todos contra todos + final</span></div></div><div class="hero-art" aria-hidden="true"><div class="pitch"><span class="center-circle"></span><span class="pitch-goal top"></span><span class="pitch-goal bottom"></span><b>7</b></div></div></section>
-  <nav class="tabs" aria-label="Secciones del torneo"><button class="tab active" data-tab="overview" onclick="switchTab('overview')">Resumen</button><button class="tab" data-tab="matches" onclick="switchTab('matches')">Partidos</button><button class="tab" data-tab="standings" onclick="switchTab('standings')">Tabla</button><button class="tab" data-tab="scorers" onclick="switchTab('scorers')">Goleadores</button><button class="tab" data-tab="teams" onclick="switchTab('teams')">Equipos</button></nav>
-  <section id="view-overview" class="view">
-    <div class="section-heading"><div><p class="eyebrow">EN DIRECTO</p><h2>Marcadores</h2></div><span class="muted" id="match-progress">0 de 7 partidos jugados</span></div>
-    <div id="featured-matches" class="match-grid"></div>
-    <div class="two-col"><section class="panel"><div class="panel-heading"><h3>Clasificación</h3><button class="text-btn" data-go="standings">Ver tabla</button></div><div id="mini-standings"></div></section><section class="panel"><div class="panel-heading"><h3>Goleadores</h3><button class="text-btn" data-go="scorers">Ver todos</button></div><div id="mini-scorers"></div></section></div>
-  </section>
-  <section id="view-matches" class="view hidden"><div class="section-heading"><div><p class="eyebrow">CALENDARIO</p><h2>Todos los partidos</h2></div><span class="muted">Cada partido: 7:00 p. m. – 9:00 p. m. · La 10</span></div><div id="all-matches" class="stack"></div></section>
-  <section id="view-standings" class="view hidden"><div class="section-heading"><div><p class="eyebrow">LA CARRERA POR LA COPA</p><h2>Tabla de posiciones</h2></div><span class="qualify-note">🥇 Los 2 primeros van a la final</span></div><div id="standings-table"></div><p class="table-footnote">Victoria: 3 pts · Empate: 1 pt · Derrota: 0 pts. Desempate: diferencia de goles y goles a favor.</p></section>
-  <section id="view-scorers" class="view hidden"><div class="section-heading"><div><p class="eyebrow">BOTÍN DE ORO</p><h2>Tabla de goleadores</h2></div><span class="muted">Goles registrados en el torneo</span></div><div id="scorers-table"></div></section>
-  <section id="view-teams" class="view hidden"><div class="section-heading"><div><p class="eyebrow">LOS PROTAGONISTAS</p><h2>Equipos y plantillas</h2></div><span class="muted">7 a 8 jugadores por equipo</span></div><div id="team-list" class="team-grid"></div></section>
-  <footer><strong>PICHANGA</strong><span>Fútbol, amigos y una sola copa.</span><span id="updated-at">Esperando datos</span></footer>
-</main>
-<section id="admin-dashboard" class="admin-dashboard hidden" aria-label="Panel privado del organizador">
-  <header class="admin-topbar">
-    <a class="brand" href="#" aria-label="PICHANGA"><span class="brand-ball">P</span><span>PICHANGA<small>ORGANIZACIÓN DEL TORNEO</small></span></a>
-    <div class="admin-top-actions">
-      <button class="btn btn-outline" id="back-to-public" type="button">Ver torneo público</button>
-      <button class="btn btn-primary" id="logout" type="button">Cerrar sesión</button>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="PICHANGA inicio">
+      <span class="brand-mark">P</span>
+      <span>PICHANGA<small>TORNEO DE FÚTBOL 7</small></span>
+    </a>
+    <div class="header-actions">
+      <span class="connection"><i></i><span id="connection-label">Conectando</span></span>
+      <button class="admin-open" id="admin-open" type="button">Administrar</button>
     </div>
   </header>
-  <main class="admin-content">
-    <p class="eyebrow">ZONA DEL ORGANIZADOR</p>
-    <h1>Panel de administración</h1>
-    <p class="admin-intro">Gestiona los equipos, las plantillas, el calendario y los resultados de PICHANGA</p>
-    <nav class="admin-nav" aria-label="Herramientas de administración">
-      <button class="btn btn-outline active" data-admin="teams" type="button">Equipos y jugadores</button>
-      <button class="btn btn-outline" data-admin="matches" type="button">Partidos y resultados</button>
-      <button class="btn btn-outline" data-admin="reset" type="button">Restablecer torneo</button>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">TORNEO DE FÚTBOL 7</p>
+        <h1>Que gane<br><span>el mejor.</span></h1>
+        <p>4 equipos · 6 partidos de liga · 1 gran final</p>
+        <div class="duration"><strong>14 min</strong> de juego <span>+</span> <strong>3 min</strong> de rehidratación <b>= 17 min por partido</b></div>
+      </div>
+      <div class="hero-ball" aria-hidden="true">⚽</div>
+    </section>
+
+    <nav class="tabs" aria-label="Secciones del torneo">
+      <button class="tab active" data-tab="teams" type="button">Equipos</button>
+      <button class="tab" data-tab="matches" type="button">Partidos</button>
+      <button class="tab" data-tab="standings" type="button">Clasificación</button>
+      <button class="tab" data-tab="final" type="button">Final 🏆</button>
     </nav>
-    <section id="admin-editor" class="admin-editor" aria-live="polite"></section>
+
+    <section class="view" id="view-teams">
+      <div class="section-heading"><div><p class="eyebrow">LOS PARTICIPANTES</p><h2>Equipos</h2></div><span class="section-note">Nombre y escudo</span></div>
+      <div class="team-grid" id="team-list"></div>
+    </section>
+
+    <section class="view hidden" id="view-matches">
+      <div class="section-heading"><div><p class="eyebrow">FASE DE LIGA</p><h2>Partidos</h2></div><span class="section-note">6 partidos · 17 min cada uno</span></div>
+      <div class="match-list" id="match-list"></div>
+    </section>
+
+    <section class="view hidden" id="view-standings">
+      <div class="section-heading"><div><p class="eyebrow">POSICIONES</p><h2>Tabla de clasificación</h2></div><span class="section-note">Los 2 primeros pasan a la final</span></div>
+      <div class="table-wrap" id="standings-table"></div>
+      <p class="table-note">Victoria: 3 puntos · Empate: 1 punto · Derrota: 0 puntos. Desempate: diferencia de goles y goles a favor.</p>
+    </section>
+
+    <section class="view hidden" id="view-final">
+      <div class="section-heading"><div><p class="eyebrow">EL PARTIDO DECISIVO</p><h2>Gran final</h2></div><span class="section-note">Clasifican los 2 primeros</span></div>
+      <article class="final-card" id="final-card"></article>
+    </section>
+
+    <footer><strong>PICHANGA</strong><span>Una cancha. Cuatro equipos. Una copa.</span></footer>
   </main>
-</section>
-<div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="admin-title">
-  <div class="modal-card login-card">
-    <button class="modal-close" id="admin-close" aria-label="Cerrar" type="button">×</button>
-    <div id="login-panel">
+
+  <section class="admin-shell hidden" id="admin-dashboard">
+    <header class="admin-header">
+      <div><p class="eyebrow">PICHANGA</p><h1>Administración</h1></div>
+      <div class="admin-header-actions">
+        <button class="secondary-btn" id="back-to-public" type="button">Ver torneo</button>
+        <button class="secondary-btn" id="logout" type="button">Salir</button>
+      </div>
+    </header>
+    <main class="admin-content">
+      <nav class="admin-tabs">
+        <button class="admin-tab active" data-admin="teams" type="button">Equipos</button>
+        <button class="admin-tab" data-admin="scores" type="button">Resultados</button>
+      </nav>
+      <section id="admin-editor"></section>
+    </main>
+  </section>
+
+  <div class="modal hidden" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <form class="login-card" id="login-form">
+      <button class="modal-close" id="admin-close" type="button" aria-label="Cerrar">×</button>
       <p class="eyebrow">ACCESO DEL ORGANIZADOR</p>
-      <h2 id="admin-title">Administración</h2>
-      <p class="muted">Inicia sesión para gestionar los equipos y los resultados del torneo.</p>
-      <form id="login-form">
-        <label>Contraseña de administrador<input id="password" type="password" autocomplete="current-password" placeholder="Escribe tu contraseña" required autofocus></label>
-        <button class="btn btn-primary full" type="submit" id="login-submit">Ingresar al panel</button>
-        <p id="login-error" class="error" role="alert"></p>
-        <p class="login-note">Acceso privado para el organizador del torneo</p>
-      </form>
-    </div>
+      <h2 id="admin-title">Administrar torneo</h2>
+      <p>Ingresa para actualizar los equipos y resultados.</p>
+      <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary-btn" id="login-submit" type="submit">Ingresar</button>
+      <p class="error" id="login-error" role="alert"></p>
+    </form>
   </div>
-</div>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-</body></html>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
