@@ -232,3 +232,55 @@ footer strong { color: var(--green); font: 700 14px 'Space Grotesk'; letter-spac
 .login-note{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#f3f8f4;color:#607266;font-size:13px}
 .admin-section-title{margin-bottom:8px}
 @media(max-width:640px){.admin-topbar{align-items:flex-start;flex-direction:column}.admin-top-actions{width:100%}.admin-top-actions .btn{flex:1}.admin-content{padding-top:26px}.admin-nav{display:grid;grid-template-columns:1fr}.admin-nav .btn{width:100%}}
+
+
+/* Admin polish: consistent fields, spacing and empty states */
+.admin-editor{align-content:start;gap:18px}
+.admin-section-title{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:15px;border-bottom:1px solid #edf2ee}
+.admin-section-title h3{font:700 20px 'Space Grotesk',sans-serif;color:#1d3024}
+.admin-section-title p{font-size:12px}
+.admin-count{white-space:nowrap;padding:8px 12px;border:1px solid #d9ecdf;background:#f0f8f2}
+.team-editor-card{display:grid;gap:18px;margin:0;padding:22px;border:1px solid #e4ece6;border-radius:18px;background:linear-gradient(180deg,#fff,#fbfdfb);box-shadow:0 8px 24px rgba(26,57,36,.045)}
+.team-editor-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #edf2ee}
+.team-editor-head>div{display:flex;align-items:center;gap:10px}
+.team-index{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#eaf5ed;color:#147544;font:700 12px 'Space Grotesk'}
+.team-editor-head strong{font:700 14px 'Space Grotesk';color:#23372a}
+.admin-field{display:grid;gap:8px;min-width:0;color:#34483a;font-size:12px;font-weight:800}
+.admin-field input:not([type=file]),.admin-field select,.admin-field textarea{width:100%;min-width:0;min-height:46px;padding:12px 14px;border:1px solid #dce7df;border-radius:11px;background:#fbfdfb;color:#1e3025;font:500 13px 'DM Sans',sans-serif;transition:border-color .18s,box-shadow .18s,background .18s}
+.admin-field textarea{min-height:150px;resize:vertical;line-height:1.7}
+.admin-field input:focus,.admin-field textarea:focus,.admin-field select:focus{outline:none;border-color:#65ad7e;background:#fff;box-shadow:0 0 0 4px rgba(22,131,75,.09)}
+.admin-field small,.field-hint{color:#849188;font-size:11px;font-weight:500;line-height:1.5}
+.admin-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.file-input{width:100%;min-height:46px;padding:8px;border:1px dashed #cbdccf;border-radius:11px;background:#f7faf7;color:#627267;font:500 12px 'DM Sans',sans-serif}
+.file-input::file-selector-button{margin-right:12px;padding:8px 12px;border:0;border-radius:8px;background:#e8f4eb;color:#176e40;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.team-editor-bottom{display:grid;grid-template-columns:160px minmax(0,1fr);align-items:start;gap:20px;padding-top:4px}
+.team-logo-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:150px;padding:16px;border:1px dashed #d9e6dc;border-radius:14px;background:#f8fbf8;color:#87958b;font-size:10px;text-align:center}
+.team-logo-preview .team-logo{width:72px;height:72px;border-radius:20px}
+.players-field textarea{min-height:150px}
+.player-counter{justify-self:end;color:#738278!important;font-size:11px!important}
+.player-counter b{color:#177b47}
+.player-counter.invalid-count b{color:#c43c3c}
+.admin-team-actions{position:static;display:flex;justify-content:space-between;gap:12px;margin-top:2px;padding:15px 0 0;border-top:1px solid #e9f0ea;background:transparent}
+.admin-team-actions .btn{min-height:46px;padding-inline:18px}
+.admin-hint{margin:0;padding:12px 14px;border-radius:11px;background:#f5f9f5;font-size:11px;line-height:1.65}
+.admin-empty{display:grid;justify-items:center;gap:12px;padding:42px 24px;border:1px dashed #cddfd1;border-radius:18px;background:linear-gradient(180deg,#fbfefb,#f5faf6);text-align:center}
+.admin-empty-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#e8f5ec;font-size:26px}
+.admin-empty h3{margin:0;color:#20372a;font:700 20px 'Space Grotesk'}
+.admin-empty p{max-width:490px;margin:0 0 8px;color:#718078;font-size:13px;line-height:1.7}
+.match-editor-card{padding:20px;background:#fff}
+.match-editor-versus{color:#748178;font-size:11px}
+.match-editor-versus b{padding:0 7px;color:#19824c}
+.match-fixed-info{margin:0;padding:10px 12px;border-radius:10px;background:#f4f8f4;color:#64756a;font-size:11px}
+.match-fixed-info a{color:#147544;font-weight:800}
+.check-field{display:flex;align-items:center;gap:9px;color:#425247;font-size:12px;font-weight:700}
+.check-field input{width:17px;height:17px;accent-color:#16834b}
+.btn-danger{color:#fff;background:#b93838;border-color:#b93838}
+.danger{color:#b93838}
+@media(max-width:700px){
+ .admin-field-grid{grid-template-columns:1fr}
+ .team-editor-bottom{grid-template-columns:1fr}
+ .team-logo-preview{min-height:110px}
+ .admin-team-actions{align-items:stretch;flex-direction:column}
+ .admin-team-actions .btn{width:100%}
+ .team-editor-card{padding:16px}
+}
