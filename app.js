@@ -1,11 +1,11 @@
 /* PICHANGA - aplicación del torneo */
 const CONFIG=window.PICHANGA_CONFIG||{};
-window.addEventListener('error',event=>{const label=document.getElementById('connection-label');if(label)label.textContent='Error de JavaScript';const toast=document.getElementById('toast');if(toast){toast.textContent='Error JavaScript: '+(event.message||'revisa la consola del navegador');toast.classList.add('show')}console.error(event.error||event.message)});
+window.addEventListener('error',event=>{const detail=(event.message||'Error desconocido')+' (línea '+(event.lineno||'?')+')';const label=document.getElementById('connection-label');if(label)label.textContent='Error JS: '+detail;const toast=document.getElementById('toast');if(toast){toast.textContent=detail;toast.classList.add('show')}console.error('PICHANGA runtime error:',event.error||event.message,'at',event.filename,event.lineno,event.colno)});
 window.addEventListener('unhandledrejection',event=>{const label=document.getElementById('connection-label');if(label)label.textContent='Error de conexión';console.error(event.reason)});
 const hasCloud=Boolean(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey&&!CONFIG.supabaseUrl.includes('TU_'));
 const STORAGE='pichanga-tournament-v1';
 const $=s=>document.querySelector(s);
-const initials=n=>(n||'?').trim().split(/\\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+const initials=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const seed=()=>({teams:[{id:'a',name:'Equipo A',logo:'',players:[]},{id:'b',name:'Equipo B',logo:'',players:[]},{id:'c',name:'Equipo C',logo:'',players:[]}],matches:[['m1','Jornada 1','a','b'],['m2','Jornada 2','b','c'],['m3','Jornada 3','c','a'],['m4','Jornada 4','b','a'],['m5','Jornada 5','c','b'],['m6','Jornada 6','a','c'],['final','Gran final','a','b']].map(([id,round,home,away])=>({id,round,home,away,played:false,homeScore:0,awayScore:0,events:[]}))});
 function normalizeState(value){
  const fallback=seed();
