@@ -53,16 +53,25 @@ $('#login-form').addEventListener('submit',async e=>{
  const email=(CONFIG.adminEmail||'pichanga.admin@gmail.com').trim().toLowerCase(),password=$('#password').value;
  const submit=$('#login-submit');submit.disabled=true;submit.textContent='Verificando...';
  $('#login-error').textContent='';
- if(!supabase){$('#login-error').textContent='No se pudo conectar. Recarga la página e inténtalo nuevamente.';submit.disabled=false;submit.textContent='Iniciar sesión';return}
- const {data,error}=await supabase.auth.signInWithPassword({email,password});
- submit.disabled=false;submit.textContent='Iniciar sesión';
- if(error){$('#login-error').textContent='No se pudo iniciar sesión. Comprueba el correo y la contraseña.';return}
- if((data.user?.email||'').toLowerCase()!==(CONFIG.adminEmail||'').toLowerCase()){
-  await supabase.auth.signOut();
-  $('#login-error').textContent='Esta cuenta no tiene permisos de organización.';
-  return;
+ if(!supabase){$('#login-error').textContent='No hay conexión con Supabase. Revisa config.js y vuelve a cargar.';submit.disabled=false;submit.textContent='Ingresar al panel';return}
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error){
+   const message=error.message||'Error de autenticación';
+   $('#login-error').textContent=/invalid login credentials/i.test(message)?'Usuario interno o contraseña incorrectos. Verifica que hayas creado pichanga.admin@gmail.com en Supabase → Authentication → Users y que tenga la contraseña correcta.':message;
+   return;
+  }
+  if((data.user?.email||'').toLowerCase()!==email){
+   await supabase.auth.signOut();
+   $('#login-error').textContent='Esta cuenta no tiene permisos de organización.';
+   return;
+  }
+  session=data.session;isAdmin=true;showAdminDashboard();notify('Sesión iniciada');
+ }catch(err){
+  $('#login-error').textContent='No se pudo conectar con Supabase: '+(err.message||'inténtalo nuevamente');
+ }finally{
+  submit.disabled=false;submit.textContent='Ingresar al panel';
  }
- session=data.session;isAdmin=true;showAdminDashboard();notify('Sesión iniciada');
 });
 $('#logout').addEventListener('click',async()=>{
  if(supabase)await supabase.auth.signOut();
