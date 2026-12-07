@@ -38,12 +38,14 @@ async function initCloud(){if(!hasCloud){$('#connection-label').textContent='Vis
 async function saveCloud(){if(!supabase)return;const {error}=await supabase.from('tournament_state').update({data:state,updated_at:new Date().toISOString()}).eq('id',1);if(error)notify('No se pudo guardar en la nube: '+error.message)}
 function showAdminDashboard(){
  $('#admin-modal').classList.add('hidden');
+ $('#public-header').classList.add('hidden');
  $('#public-site').classList.add('hidden');
  $('#admin-dashboard').classList.remove('hidden');
  adminView('teams');
 }
 function showPublicTournament(){
  $('#admin-dashboard').classList.add('hidden');
+ $('#public-header').classList.remove('hidden');
  $('#public-site').classList.remove('hidden');
 }
 $('#login-form').addEventListener('submit',async e=>{
@@ -69,7 +71,7 @@ $('#logout').addEventListener('click',async()=>{
 });
 $('#back-to-public').addEventListener('click',showPublicTournament);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-admin]');if(b&&isAdmin){document.querySelectorAll('.admin-nav [data-admin]').forEach(x=>x.classList.toggle('active',x===b));adminView(b.dataset.admin)}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-admin]');if(b&&isAdmin)adminView(b.dataset.admin);});
+
 function makeFixtures(teams){
  const pairs=[];
  if(teams.length===3){for(let round=0;round<2;round++)for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++){const home=round===0?teams[i]:teams[j],away=round===0?teams[j]:teams[i];pairs.push({id:'m'+(pairs.length+1),round:'Jornada '+(pairs.length+1),home:home.id,away:away.id,played:false,homeScore:0,awayScore:0,events:[]})}}
