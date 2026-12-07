@@ -8,10 +8,7 @@ create table if not exists public.tournament_state (
 );
 
 insert into public.tournament_state (id, data)
-values (
-  1,
-  '{"teams":[{"id":"a","name":"Equipo A","logo":"","players":[]},{"id":"b","name":"Equipo B","logo":"","players":[]},{"id":"c","name":"Equipo C","logo":"","players":[]}],"matches":[{"id":"m1","round":"Jornada 1","home":"a","away":"b","played":false,"homeScore":0,"awayScore":0,"events":[]},{"id":"m2","round":"Jornada 2","home":"b","away":"c","played":false,"homeScore":0,"awayScore":0,"events":[]},{"id":"m3","round":"Jornada 3","home":"c","away":"a","played":false,"homeScore":0,"awayScore":0,"events":[]},{"id":"m4","round":"Jornada 4","home":"b","away":"a","played":false,"homeScore":0,"awayScore":0,"events":[]},{"id":"m5","round":"Jornada 5","home":"c","away":"b","played":false,"homeScore":0,"awayScore":0,"events":[]},{"id":"m6","round":"Jornada 6","home":"a","away":"c","played":false,"homeScore":0,"awayScore":0,"events":[]},{"id":"final","round":"Gran final","home":"a","away":"b","played":false,"homeScore":0,"awayScore":0,"events":[]}]}'::jsonb
-)
+values (1, '{"teams":[],"matches":[]}'::jsonb)
 on conflict (id) do nothing;
 
 alter table public.tournament_state enable row level security;
