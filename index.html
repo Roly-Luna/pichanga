@@ -8,7 +8,7 @@
   <script src="config.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<header class="topbar"><a class="brand" href="#" aria-label="PICHANGA inicio"><span class="brand-ball">P</span><span>PICHANGA<small>TORNEO DE FÚTBOL 7</small></span></a><span class="live-pill"><i></i> <span id="connection-label">Cargando torneo</span></span><button id="admin-open" class="btn btn-outline">Administrar</button></header>
+<header class="topbar"><a class="brand" href="#" aria-label="PICHANGA inicio"><span class="brand-ball">P</span><span>PICHANGA<small>TORNEO DE FÚTBOL 7</small></span></a><span class="live-pill"><i></i> <span id="connection-label">Cargando torneo</span></span><button id="admin-open" class="btn btn-outline" type="button" onclick="document.getElementById('admin-modal').classList.remove('hidden')">Administrar</button></header>
 <main class="container">
   <section class="hero"><div><p class="eyebrow">EL TORNEO CUMPLEAÑERO</p><h1>La pichanga<br><span>se vive aquí.</span></h1><p class="hero-copy">Sigue los partidos, revisa la tabla y descubre quién lleva más goles.</p><div class="hero-meta"><span>⚽ 3 equipos</span><span>🏆 Todos contra todos + final</span></div></div><div class="hero-art" aria-hidden="true"><div class="pitch"><span class="center-circle"></span><span class="pitch-goal top"></span><span class="pitch-goal bottom"></span><b>7</b></div></div></section>
   <nav class="tabs" aria-label="Secciones del torneo"><button class="tab active" data-tab="overview">Resumen</button><button class="tab" data-tab="matches">Partidos</button><button class="tab" data-tab="standings">Tabla</button><button class="tab" data-tab="scorers">Goleadores</button><button class="tab" data-tab="teams">Equipos</button></nav>
