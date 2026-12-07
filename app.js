@@ -50,7 +50,7 @@ function showPublicTournament(){
 }
 $('#login-form').addEventListener('submit',async e=>{
  e.preventDefault();
- const email=$('#admin-email').value.trim().toLowerCase(),password=$('#password').value;
+ const email=(CONFIG.adminEmail||'pichanga.admin@gmail.com').trim().toLowerCase(),password=$('#password').value;
  const submit=$('#login-submit');submit.disabled=true;submit.textContent='Verificando...';
  $('#login-error').textContent='';
  if(!supabase){$('#login-error').textContent='No se pudo conectar. Recarga la página e inténtalo nuevamente.';submit.disabled=false;submit.textContent='Iniciar sesión';return}
