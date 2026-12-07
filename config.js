@@ -2,5 +2,5 @@
 window.PICHANGA_CONFIG = {
   supabaseUrl: "https://awyenosbaanddezywrwk.supabase.co",
   supabaseAnonKey: "sb_publishable_7hbPU1vQL3awcdU3GsPhUA_K6Y-9RGi",
-  adminEmail: "pichanga@pichanga.local"
+  adminEmail: "pichanga.admin@gmail.com"
 };
