@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f9fc"><meta name="description" content="Resultados en vivo, clasificación y goleadores del torneo PICHANGA de fútbol 7.">
   <title>PICHANGA | Torneo de fútbol 7</title><link rel="stylesheet" href="styles.css">
-  <script>window.onerror=function(message,source,line,column,error){var label=document.getElementById('connection-label');if(label)label.textContent='Error de JavaScript';console.error('PICHANGA:',message,source,line,column,error);return false};</script>
+  <script>window.onerror=function(message,source,line,column,error){var detail=String(message)+' (línea '+line+')';var label=document.getElementById('connection-label');if(label)label.textContent='Error JS: '+detail;var toast=document.getElementById('toast');if(toast){toast.textContent=detail;toast.classList.add('show')}console.error('PICHANGA:',message,source,line,column,error);return false};</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script><script defer src="app.js" onerror="document.getElementById('connection-label').textContent='No se pudo cargar app.js';"></script>
 </head>
