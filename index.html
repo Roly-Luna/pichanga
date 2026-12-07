@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    (function(){var t;try{t=localStorage.getItem("pichanga-theme");}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");})();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script defer src="app.js"></script>
@@ -21,6 +24,7 @@
       <span>PICHANGA<small>TORNEO DE FÚTBOL 7</small></span>
     </a>
     <div class="header-actions">
+      <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema claro u oscuro"></button>
       <span class="connection"><i></i><span id="connection-label">Conectando</span></span>
       <button class="admin-open" id="admin-open" type="button">Administrar</button>
     </div>
@@ -79,6 +83,7 @@
     <header class="admin-header">
       <div><p class="eyebrow">PICHANGA</p><h1>Administración</h1></div>
       <div class="admin-header-actions">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema claro u oscuro"></button>
         <button class="secondary-btn" id="back-to-public" type="button">Ver torneo</button>
         <button class="secondary-btn" id="logout" type="button">Salir</button>
       </div>
