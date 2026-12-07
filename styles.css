@@ -215,3 +215,5 @@ footer strong { color: var(--green); font: 700 14px 'Space Grotesk'; letter-spac
 .admin-hint{font-size:11px;line-height:1.5}.danger{color:#b83232}
 #admin-panel{display:block}#admin-editor{display:grid;gap:12px}
 @media(max-width:600px){.team-editor-card{padding:12px}.admin-team-actions .btn{width:100%}}
+
+.modal-card{width:min(100%,760px)}
