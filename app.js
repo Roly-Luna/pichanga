@@ -155,7 +155,17 @@ function adminView(type){
     count?.parentElement?.classList.toggle('invalid-count',n>8||n<7);
    });
   });
-  const addTeam=()=>{if(state.teams.length>=4)return;state.teams.push({id:'team-'+Date.now(),name:'',logo:'',players:[]});adminView('teams')};
+  const addTeam=()=>{
+   if(state.teams.length>=4)return;
+   state.teams=state.teams.map(t=>{
+    const name=$('[data-team-name="'+t.id+'"]')?.value.trim()??t.name;
+    const players=$('[data-team-players="'+t.id+'"]')?.value.split('\n').map(x=>x.trim()).filter(Boolean)??t.players;
+    const logoUrl=$('[data-team-logo="'+t.id+'"]')?.value.trim();
+    return {...t,name,players,logo:logoUrl||t.logo};
+   });
+   state.teams.push({id:'team-'+Date.now(),name:'',logo:'',players:[]});
+   adminView('teams');
+  };
   const add=$('#add-team');if(add)add.onclick=addTeam;
   const first=$('#add-first-team');if(first)first.onclick=addTeam;
   document.querySelectorAll('[data-remove-team]').forEach(btn=>btn.onclick=()=>{
