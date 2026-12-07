@@ -23,12 +23,12 @@ on public.tournament_state for select to anon, authenticated using (true);
 drop policy if exists "Only authenticated admins can update" on public.tournament_state;
 create policy "Only authenticated admins can update"
 on public.tournament_state for update to authenticated
-using (auth.jwt() ->> 'email' = 'admin@pichanga.test')
-with check (auth.jwt() ->> 'email' = 'admin@pichanga.test');
+using (auth.jwt() ->> 'email' = 'pichanga.admin@gmail.com')
+with check (auth.jwt() ->> 'email' = 'pichanga.admin@gmail.com');
 
 grant select on public.tournament_state to anon, authenticated;
 grant update on public.tournament_state to authenticated;
 
 -- Realtime: habilitar public.tournament_state en Database > Replication.
--- Crear manualmente admin@pichanga.test en Authentication.
+-- Crear manualmente pichanga.admin@gmail.com en Authentication.
 -- Usar una contraseña segura; no usar "123".
