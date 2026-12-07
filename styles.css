@@ -204,3 +204,14 @@ footer strong { color: var(--green); font: 700 14px 'Space Grotesk'; letter-spac
 }
 
 .match-location{margin-top:10px;text-align:center;font-size:10px}.match-location a{color:#47835d;text-decoration:none;font-weight:700}.match-location a:hover{text-decoration:underline}.calendar-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:12px}.calendar-link{display:inline-flex;justify-content:center;align-items:center;padding:8px 10px;border:1px solid #d8e9dd;border-radius:9px;color:#176c3e;background:#f0f8f2;text-decoration:none;font-size:9px;font-weight:800}.calendar-link:hover{background:#e3f2e7;border-color:#b8d8c1}.calendar-download{font-family:inherit}.schedule-pending{display:block;margin-top:10px;color:#9a7a43;text-align:center;font-size:9px}.login-help{margin-top:5px;padding:13px;border:1px solid #e2ece4;border-radius:11px;color:#69776e;background:#f7faf7;font-size:10px;line-height:1.6}.login-help strong{color:#314238}.login-help ol{margin:7px 0;padding-left:18px}.login-help a{color:#16794b;font-weight:800}
+
+/* Panel de administración y registro de equipos */
+.team-editor-card{padding:16px;border:1px solid #e4ece6;border-radius:14px;background:#fbfdfb}
+.team-editor-head,.admin-section-title,.admin-team-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-section-title{margin-bottom:16px}.admin-section-title h3{margin:0}.admin-section-title p{margin:5px 0 0}
+.admin-count{padding:7px 10px;border-radius:20px;background:#edf6ef;color:#286b40;font-size:11px;font-weight:800}
+.team-logo-preview{display:flex;align-items:center;min-height:54px}.team-logo-preview .team-logo{width:48px;height:48px}
+.admin-team-actions{position:sticky;bottom:0;padding:12px 0;background:#fff;border-top:1px solid #e7eee8}
+.admin-hint{font-size:11px;line-height:1.5}.danger{color:#b83232}
+#admin-panel{display:block}#admin-editor{display:grid;gap:12px}
+@media(max-width:600px){.team-editor-card{padding:12px}.admin-team-actions .btn{width:100%}}
