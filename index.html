@@ -6,12 +6,16 @@
   <meta name="theme-color" content="#101a14">
   <meta name="description" content="Equipos, partidos, resultados y clasificación del torneo PICHANGA de fútbol 7.">
   <title>PICHANGA | Torneo de fútbol 7</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PE">
+  <meta property="og:title" content="PICHANGA · Torneo de fútbol 7">
+  <meta property="og:description" content="Sábado 12 de diciembre, 7:00 PM · Cancha La 10. Partidos en vivo, resultados y tabla.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>
-    (function(){var t;try{t=localStorage.getItem("pichanga-theme");}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");})();
+    (function(){var t;try{t=localStorage.getItem("pichanga-theme");}catch(e){}document.documentElement.dataset.theme=t||"light";})();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
@@ -41,12 +45,13 @@
           <li><span aria-hidden="true">🕖</span><b>7:00 PM – 9:00 PM</b></li>
           <li><span aria-hidden="true">📍</span><a href="https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9" target="_blank" rel="noopener">Cancha La 10 · Ver mapa</a></li>
         </ul>
-        <div class="duration"><strong>14 min</strong> por partido <span>+</span> <strong>2 min</strong> de descanso <b>· Final: 15 min</b></div>
+        <div class="duration"><strong>12 min</strong> por partido <span>+</span> <strong>2 min</strong> de descanso <b>· Final: 15 min</b></div>
+        <button class="share-btn" data-share type="button">📤 Compartir torneo</button>
       </div>
       <div class="hero-ball" aria-hidden="true">⚽</div>
     </section>
 
-    <section class="live-panel" id="live-panel" aria-label="Partido en vivo"></section>
+    <section class="live-panel" id="live-panel" data-live aria-label="Partido en vivo"></section>
 
     <nav class="tabs" aria-label="Secciones del torneo">
       <button class="tab active" data-tab="teams" type="button">Equipos</button>
@@ -61,18 +66,18 @@
     </section>
 
     <section class="view hidden" id="view-matches">
-      <div class="section-heading"><div><p class="eyebrow">FASE DE LIGA</p><h2>Partidos</h2></div><span class="section-note">6 partidos · 7:00 PM a 8:34 PM</span></div>
+      <div class="section-heading"><div><p class="eyebrow">FASE DE LIGA</p><h2>Partidos</h2></div><span class="section-note">6 partidos · 7:00 PM a 8:22 PM</span></div>
       <div class="match-list" id="match-list"></div>
     </section>
 
     <section class="view hidden" id="view-standings">
       <div class="section-heading"><div><p class="eyebrow">POSICIONES</p><h2>Tabla de clasificación</h2></div><span class="section-note">Los 2 primeros pasan a la final</span></div>
       <div class="table-wrap" id="standings-table"></div>
-      <p class="table-note">Victoria: 3 puntos · Empate: 1 punto · Derrota: 0 puntos. Desempate: diferencia de goles y goles a favor.</p>
+      <p class="table-note">Victoria: 3 puntos · Empate: 1 punto · Derrota: 0 puntos. Desempate: diferencia de goles, goles a favor y resultado entre ambos equipos. La final empatada se define por penales.</p>
     </section>
 
     <section class="view hidden" id="view-final">
-      <div class="section-heading"><div><p class="eyebrow">EL PARTIDO DECISIVO</p><h2>Gran final</h2></div><span class="section-note">8:39 PM · Clasifican los 2 primeros</span></div>
+      <div class="section-heading"><div><p class="eyebrow">EL PARTIDO DECISIVO</p><h2>Gran final</h2></div><span class="section-note">8:27 PM · Clasifican los 2 primeros</span></div>
       <article class="final-card" id="final-card"></article>
     </section>
 
@@ -84,14 +89,16 @@
       <div><p class="eyebrow">PICHANGA</p><h1>Administración</h1></div>
       <div class="admin-header-actions">
         <button class="theme-toggle" data-theme-toggle type="button" aria-label="Cambiar tema claro u oscuro"></button>
-        <button class="secondary-btn" id="back-to-public" type="button">Ver torneo</button>
+        <button class="secondary-btn" id="back-to-public" type="button">Vista pública</button>
         <button class="secondary-btn" id="logout" type="button">Salir</button>
       </div>
     </header>
     <main class="admin-content">
+      <section class="live-panel compact" data-live aria-label="Partido en curso"></section>
       <nav class="admin-tabs">
-        <button class="admin-tab active" data-admin="teams" type="button">Equipos</button>
-        <button class="admin-tab" data-admin="scores" type="button">Resultados</button>
+        <button class="admin-tab active" data-admin="scores" type="button">Resultados</button>
+        <button class="admin-tab" data-admin="standings" type="button">Tabla</button>
+        <button class="admin-tab" data-admin="teams" type="button">Equipos</button>
       </nav>
       <section id="admin-editor"></section>
     </main>
@@ -109,5 +116,6 @@
     </form>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="goal-banner" id="goal-banner" role="status" aria-live="assertive"></div>
 </body>
 </html>
