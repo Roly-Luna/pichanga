@@ -11,6 +11,21 @@ insert into public.tournament_state (id, data)
 values (1, '{"teams":[],"matches":[]}'::jsonb)
 on conflict (id) do nothing;
 
+-- Limpia unicamente los tres equipos de ejemplo originales, si aun no fueron editados.
+update public.tournament_state
+set data = '{"teams":[],"matches":[]}'::jsonb,
+    updated_at = now()
+where id = 1
+  and jsonb_array_length(coalesce(data -> 'teams', '[]'::jsonb)) = 3
+  and not exists (
+    select 1
+    from jsonb_array_elements(coalesce(data -> 'teams', '[]'::jsonb)) as team
+    where coalesce(team ->> 'name', '') not in ('Equipo A', 'Equipo B', 'Equipo C')
+       or jsonb_array_length(coalesce(team -> 'players', '[]'::jsonb)) > 0
+       or coalesce(team ->> 'logo', '') <> ''
+  );
+
+
 alter table public.tournament_state enable row level security;
 
 drop policy if exists "Public can read tournament" on public.tournament_state;
