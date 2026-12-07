@@ -22,6 +22,7 @@ function tableHTML(rows){return '<div class="table-wrap"><table><thead><tr><th>P
 function scorerHTML(rows,limit){if(!rows.length)return '<div class="empty">Todavía no hay goles registrados.</div>';return rows.slice(0,limit||99).map((r,i)=>'<div class="scorer-row"><span class="scorer-avatar">'+(i+1)+'</span><span class="scorer-info"><strong>'+esc(r.player)+'</strong><small>'+esc(r.team)+'</small></span><b class="goals">'+r.goals+' ⚽</b></div>').join('')}
 function render(){const played=state.matches.filter(m=>m.played).length;$('#connection-label').textContent=hasCloud?(supabase?'En vivo':'Conectando'):'Vista local';$('#match-progress').textContent=played+' de 7 partidos jugados';$('#featured-matches').innerHTML=state.matches.slice(0,3).map(matchCard).join('');$('#all-matches').innerHTML=state.matches.map(matchCard).join('');const rows=standings();$('#mini-standings').innerHTML=tableHTML(rows);$('#standings-table').innerHTML=tableHTML(rows);$('#mini-scorers').innerHTML=scorerHTML(scorers(),4);$('#scorers-table').innerHTML=scorerHTML(scorers());$('#team-list').innerHTML=state.teams.map(t=>'<article class="team-card"><div class="team-head">'+crest(t,'team-logo')+'<div><h3>'+esc(t.name)+'</h3><small>'+(t.players||[]).length+' jugadores</small></div></div><ul class="player-list">'+(t.players||[]).map((p,i)=>'<li><span>'+esc(p)+'</span><small>#'+(i+1)+'</small></li>').join('')+'</ul>'+((t.players||[]).length?'':'<p class="muted">Plantilla pendiente de registrar.</p>')+'</article>').join('');$('#updated-at').textContent='Actualizado '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}
 function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='view-'+name))}
+window.switchTab=switchTab;
 document.addEventListener('click',e=>{const tab=e.target.closest('[data-tab]');if(tab)switchTab(tab.dataset.tab);const go=e.target.closest('[data-go]');if(go)switchTab(go.dataset.go)});
 function openAdmin(){
  if(isAdmin){showAdminDashboard();return}
@@ -30,6 +31,7 @@ function openAdmin(){
  $('#login-error').textContent='';
  $('#password').value='';
 }
+window.openPichangaAdmin=openAdmin;
 const adminOpenButton=document.getElementById('admin-open');
 if(adminOpenButton)adminOpenButton.addEventListener('click',openAdmin);
 $('#admin-close').addEventListener('click',()=>$('#admin-modal').classList.add('hidden'));
@@ -113,4 +115,6 @@ function downloadCalendar(matchId){
  const blob=new Blob([lines.join('\\r\\n')],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='pichanga-'+m.id+'.ics';link.click();URL.revokeObjectURL(url);notify('Recordatorio descargado. Ábrelo para añadirlo a tu calendario');
 }
 document.addEventListener('click',e=>{const btn=e.target.closest('[data-ics]');if(btn)downloadCalendar(btn.dataset.ics);});
+window.addEventListener('error',event=>{console.error('PICHANGA runtime error:',event.error||event.message);const label=$('#connection-label');if(label)label.textContent='Error de JavaScript';const toast=$('#toast');if(toast){toast.textContent='Error en la aplicación: '+(event.message||'revisa la consola');toast.classList.add('show')}});
+window.addEventListener('unhandledrejection',event=>{console.error('PICHANGA async error:',event.reason);const label=$('#connection-label');if(label)label.textContent='Error de conexión'});
 render();initCloud();
