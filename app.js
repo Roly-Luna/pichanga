@@ -7,9 +7,37 @@ const STORAGE='pichanga-tournament-v1';
 const $=s=>document.querySelector(s);
 const initials=n=>(n||'?').trim().split(/\\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const seed=()=>({teams:[{id:'a',name:'Equipo A',logo:'',players:[]},{id:'b',name:'Equipo B',logo:'',players:[]},{id:'c',name:'Equipo C',logo:'',players:[]}],matches:[['m1','Jornada 1','a','b'],['m2','Jornada 2','b','c'],['m3','Jornada 3','c','a'],['m4','Jornada 4','b','a'],['m5','Jornada 5','c','b'],['m6','Jornada 6','a','c'],['final','Gran final','a','b']].map(([id,round,home,away])=>({id,round,home,away,played:false,homeScore:0,awayScore:0,events:[]}))});
+function normalizeState(value){
+ const fallback=seed();
+ if(!value||typeof value!=='object')return fallback;
+ const sourceTeams=Array.isArray(value.teams)?value.teams:fallback.teams;
+ const teams=sourceTeams.map((item,index)=>({
+  id:String(item?.id??'team-'+(index+1)),
+  name:String(item?.name??'Equipo '+(index+1)),
+  logo:typeof item?.logo==='string'?item.logo:'',
+  players:Array.isArray(item?.players)?item.players.map(player=>String(player)):[]
+ }));
+ const sourceMatches=Array.isArray(value.matches)?value.matches:fallback.matches;
+ const matches=sourceMatches.map((item,index)=>{
+  const base=fallback.matches[index]||{};
+  return {
+   ...base,
+   ...(item&&typeof item==='object'?item:{}),
+   id:String(item?.id??base.id??'match-'+(index+1)),
+   round:String(item?.round??base.round??'Partido '+(index+1)),
+   home:String(item?.home??base.home??teams[0]?.id??''),
+   away:String(item?.away??base.away??teams[1]?.id??''),
+   played:Boolean(item?.played),
+   homeScore:Number.isFinite(Number(item?.homeScore))?Math.max(0,Number(item.homeScore)):0,
+   awayScore:Number.isFinite(Number(item?.awayScore))?Math.max(0,Number(item.awayScore)):0,
+   events:Array.isArray(item?.events)?item.events.filter(event=>event&&typeof event==='object'):[]
+  };
+ });
+ return {teams:teams.length?teams:fallback.teams,matches:matches.length?matches:fallback.matches};
+}
 let state=load(),supabase=null,channel=null,isAdmin=false,session=null;
-function load(){try{return JSON.parse(localStorage.getItem(STORAGE))||seed()}catch{return seed()}}
-function persist(){localStorage.setItem(STORAGE,JSON.stringify(state));render();if(supabase&&isAdmin)saveCloud()}
+function load(){try{return normalizeState(JSON.parse(localStorage.getItem(STORAGE)))}catch(error){console.warn('Estado local inválido, se inicia un torneo limpio:',error);return seed()}}
+function persist(){state=normalizeState(state);localStorage.setItem(STORAGE,JSON.stringify(state));render();if(supabase&&isAdmin)saveCloud()}
 function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function team(id){return state.teams.find(t=>t.id===id)||{name:'Por definir',logo:''}}
 function crest(t,cls='crest'){return t.logo?'<span class="'+cls+'"><img alt="Escudo '+esc(t.name)+'" src="'+t.logo+'"></span>':'<span class="'+cls+'">'+esc(initials(t.name))+'</span>'}
@@ -38,7 +66,7 @@ const adminOpenButton=document.getElementById('admin-open');
 if(adminOpenButton)adminOpenButton.addEventListener('click',openAdmin);
 $('#admin-close').addEventListener('click',()=>$('#admin-modal').classList.add('hidden'));
 $('#admin-modal').addEventListener('click',e=>{if(e.target.id==='admin-modal')$('#admin-modal').classList.add('hidden')});
-async function initCloud(){if(!hasCloud){$('#connection-label').textContent='Vista local';return}try{supabase=window.supabase.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey);const {data:authData}=await supabase.auth.getSession();const currentUser=authData?.session?.user;if(currentUser&&(currentUser.email||'').toLowerCase()===(CONFIG.adminEmail||'').toLowerCase()){session=authData.session;isAdmin=true;}const {data,error}=await supabase.from('tournament_state').select('data').eq('id',1).single();if(error)throw error;if(data?.data){state=data.data;localStorage.setItem(STORAGE,JSON.stringify(state));render()}channel=supabase.channel('pichanga-live').on('postgres_changes',{event:'UPDATE',schema:'public',table:'tournament_state',filter:'id=eq.1'},payload=>{if(!isAdmin){state=payload.new.data;localStorage.setItem(STORAGE,JSON.stringify(state));render()}}).subscribe(s=>{$('#connection-label').textContent=s==='SUBSCRIBED'?'En vivo':'Conectando'});$('#connection-label').textContent='En vivo';if(isAdmin)showAdminDashboard()}catch(err){console.error(err);$('#connection-label').textContent='Sin conexión en vivo';notify('No se pudo conectar con la base de datos')}}
+async function initCloud(){if(!hasCloud){$('#connection-label').textContent='Vista local';return}try{supabase=window.supabase.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey);const {data:authData}=await supabase.auth.getSession();const currentUser=authData?.session?.user;if(currentUser&&(currentUser.email||'').toLowerCase()===(CONFIG.adminEmail||'').toLowerCase()){session=authData.session;isAdmin=true;}const {data,error}=await supabase.from('tournament_state').select('data').eq('id',1).single();if(error)throw error;if(data?.data){state=normalizeState(data.data);localStorage.setItem(STORAGE,JSON.stringify(state));render()}channel=supabase.channel('pichanga-live').on('postgres_changes',{event:'UPDATE',schema:'public',table:'tournament_state',filter:'id=eq.1'},payload=>{if(!isAdmin){state=payload.new.data;localStorage.setItem(STORAGE,JSON.stringify(state));render()}}).subscribe(s=>{$('#connection-label').textContent=s==='SUBSCRIBED'?'En vivo':'Conectando'});$('#connection-label').textContent='En vivo';if(isAdmin)showAdminDashboard()}catch(err){console.error(err);$('#connection-label').textContent='Sin conexión en vivo';notify('No se pudo conectar con la base de datos')}}
 async function saveCloud(){if(!supabase)return;const {error}=await supabase.from('tournament_state').update({data:state,updated_at:new Date().toISOString()}).eq('id',1);if(error)notify('No se pudo guardar en la nube: '+error.message)}
 function showAdminDashboard(){
  $('#admin-modal').classList.add('hidden');
@@ -117,6 +145,13 @@ function downloadCalendar(matchId){
  const blob=new Blob([lines.join('\\r\\n')],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='pichanga-'+m.id+'.ics';link.click();URL.revokeObjectURL(url);notify('Recordatorio descargado. Ábrelo para añadirlo a tu calendario');
 }
 document.addEventListener('click',e=>{const btn=e.target.closest('[data-ics]');if(btn)downloadCalendar(btn.dataset.ics);});
-window.addEventListener('error',event=>{console.error('PICHANGA runtime error:',event.error||event.message);const label=$('#connection-label');if(label)label.textContent='Error de JavaScript';const toast=$('#toast');if(toast){toast.textContent='Error en la aplicación: '+(event.message||'revisa la consola');toast.classList.add('show')}});
+window.addEventListener('error',event=>{
+ const label=document.getElementById('connection-label');
+ const detail=(event.message||'Error desconocido')+' (línea '+(event.lineno||'?')+')';
+ if(label)label.textContent='Error JS: '+detail;
+ const toast=document.getElementById('toast');
+ if(toast){toast.textContent='Error JavaScript: '+detail;toast.classList.add('show')}
+ console.error('PICHANGA runtime error:',event.error||event.message,'at',event.filename,event.lineno,event.colno);
+});
 window.addEventListener('unhandledrejection',event=>{console.error('PICHANGA async error:',event.reason);const label=$('#connection-label');if(label)label.textContent='Error de conexión'});
 render();initCloud();
