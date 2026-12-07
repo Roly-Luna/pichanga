@@ -13,6 +13,33 @@ const fixtures = [
   ["m6","Partido 6","B","C"],
   ["final","Gran final",null,null]
 ];
+/* Horario: 12 de diciembre de 2026, Cancha La 10. Partidos de 14 min + 2 min de descanso;
+   tras el partido 6, 5 min de descanso y gran final de 15 min. Hora local del dispositivo. */
+const EVENT = {year:2026,month:11,day:12,venue:"Cancha La 10",map:"https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9"};
+const KICKOFF = 19 * 60, GAME = 14, REST = 2, FINAL_REST = 5, FINAL_GAME = 15;
+const SLOTS = {};
+fixtures.forEach(([id],index) => {
+  const start = id === "final" ? KICKOFF + 5 * (GAME + REST) + GAME + FINAL_REST : KICKOFF + index * (GAME + REST);
+  SLOTS[id] = {start,end:start + (id === "final" ? FINAL_GAME : GAME)};
+});
+/* Para probar el panel en vivo: agrega ?hora=19:20 a la URL (simula esa hora el día del torneo). */
+const simulated = new URLSearchParams(location.search).get("hora");
+const clockOffset = /^\d{1,2}:\d{2}$/.test(simulated || "")
+  ? new Date(EVENT.year,EVENT.month,EVENT.day,...simulated.split(":").map(Number)) - Date.now() : 0;
+const now = () => new Date(Date.now() + clockOffset);
+const slotDate = (id,edge) => new Date(EVENT.year,EVENT.month,EVENT.day,0,SLOTS[id][edge]);
+const clock = minutes => {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return (h % 12 || 12) + ":" + String(m).padStart(2,"0") + (h < 12 ? " AM" : " PM");
+};
+const slotLabel = id => clock(SLOTS[id].start) + " – " + clock(SLOTS[id].end);
+const pad = value => String(value).padStart(2,"0");
+function countdown(ms) {
+  const total = Math.max(0,Math.ceil(ms / 1000));
+  const d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+  if (d) return d + (d === 1 ? " día " : " días ") + pad(h) + ":" + pad(m) + ":" + pad(s);
+  return (h ? pad(h) + ":" : "") + pad(m) + ":" + pad(s);
+}
 const seed = () => ({
   version: 2,
   teams: ["A","B","C","D"].map(id => ({id,name:"",logo:""})),
@@ -99,19 +126,23 @@ function renderTeams() {
     '<span class="team-tag">EQUIPO ' + item.id + '</span></article>'
   ).join("");
 }
+const hasScore = match => match.homeScore !== "" && match.awayScore !== "";
 function matchHTML(match) {
   const home = team(match.home);
   const away = team(match.away);
   const isFinal = match.id === "final";
-  const score = match.played
-    ? '<strong class="match-score">' + Number(match.homeScore) + '<span>–</span>' + Number(match.awayScore) + '</strong>'
+  const live = !match.played && liveStatus().match === match;
+  const score = match.played || (live && hasScore(match))
+    ? '<strong class="match-score' + (live ? " live" : "") + '">' + Number(match.homeScore) + '<span>–</span>' + Number(match.awayScore) + '</strong>'
     : '<strong class="match-score pending">VS</strong>';
-  return '<article class="match-card ' + (isFinal ? "final-match" : "") + '">' +
-    '<div class="match-top"><span>' + esc(match.round) + '</span><span class="match-state ' + (match.played ? "played" : "") + '">' + (match.played ? "FINALIZADO" : "PENDIENTE") + '</span></div>' +
+  const rest = match.id === "m6" ? "Luego 5 min de descanso y la gran final" : "Luego 2 min de descanso";
+  return '<article class="match-card ' + (isFinal ? "final-match" : "") + (live ? " is-live" : "") + '">' +
+    '<div class="match-top"><span>' + esc(match.round) + '</span><span class="match-state ' + (match.played ? "played" : live ? "live" : "") + '">' + (match.played ? "FINALIZADO" : live ? "● EN VIVO" : "PENDIENTE") + '</span></div>' +
+    '<div class="match-time">' + slotLabel(match.id) + '</div>' +
     '<div class="match-versus"><div class="match-side">' + logoHTML(home) + '<b>' + esc(teamName(match.home)) + '</b></div>' +
     (isFinal ? '<span class="cup-center" aria-label="Copa">🏆</span>' : '<span class="versus">VS</span>') +
     '<div class="match-side">' + logoHTML(away) + '<b>' + esc(teamName(match.away)) + '</b></div></div>' +
-    score + '<div class="match-duration">14 min de juego <span>+</span> 3 min de rehidratación <b>· 17 min</b></div></article>';
+    score + '<div class="match-duration">14 min de juego <span>·</span> <b>' + rest + '</b></div></article>';
 }
 function renderMatches() {
   $("#match-list").innerHTML = groupMatches().map(matchHTML).join("");
@@ -143,13 +174,98 @@ function renderFinal() {
     '<div class="final-team">' + logoHTML(away,"final-logo") + '<strong>' + esc(away.name.trim() || "Por definir") + '</strong></div>' +
     '</div><div class="final-status">' + (qualified.length === 2 ? (match.played ? "FINALIZADO" : "FINALISTAS CLASIFICADOS") : "SE DEFINIRÁ AL COMPLETAR LOS 6 PARTIDOS") + '</div>' +
     (match.played ? '<div class="final-result">Resultado: ' + match.homeScore + ' – ' + match.awayScore + '</div>' : '') +
-    '<p class="final-duration">14 min de juego + 3 min de rehidratación</p>';
+    '<p class="final-time">' + slotLabel("final") + '</p>' +
+    '<p class="final-duration">15 min de juego · después de 5 min de descanso</p>';
+}
+function liveStatus(t = now()) {
+  const list = state.matches;
+  if (t < slotDate(list[0].id,"start")) return {phase:"before",next:list[0]};
+  for (let index = 0; index < list.length; index++) {
+    const match = list[index];
+    if (t < slotDate(match.id,"start")) return {phase:"break",next:match};
+    if (t < slotDate(match.id,"end")) return {phase:"live",match,next:list[index + 1] || null};
+  }
+  return {phase:"done"};
+}
+function sideName(id) {
+  return id ? teamName(id) : "Por definir";
+}
+function sideLogo(id) {
+  return logoHTML(id ? team(id) : {id:"?",name:"Por definir",logo:""},"live-logo");
+}
+function boardHTML(match,center) {
+  return '<div class="live-board"><div class="live-side">' + sideLogo(match.home) + '<b>' + esc(sideName(match.home)) + '</b></div>' +
+    '<div class="live-center">' + center + '</div>' +
+    '<div class="live-side">' + sideLogo(match.away) + '<b>' + esc(sideName(match.away)) + '</b></div></div>';
+}
+function upNextHTML(match,label) {
+  if (!match) return "";
+  return '<div class="live-next"><span>' + label + '</span><b>' + clock(SLOTS[match.id].start) + '</b> ' + esc(match.round) + ' · ' +
+    esc(sideName(match.home)) + ' vs ' + esc(sideName(match.away)) + '</div>';
+}
+function timelineHTML(status) {
+  return '<ol class="live-timeline">' + state.matches.map(match => {
+    const isLive = status.match === match;
+    const isNext = status.next === match && !isLive;
+    const done = match.played || (!isLive && now() >= slotDate(match.id,"end"));
+    return '<li class="' + (isLive ? "now" : isNext ? "next" : done ? "done" : "") + '"><b>' + clock(SLOTS[match.id].start).replace(" PM","") + '</b><span>' +
+      (match.id === "final" ? "Final 🏆" : match.round.replace("Partido ","P")) + '</span></li>';
+  }).join("") + '</ol>';
+}
+let liveKey = "";
+function renderLive() {
+  const status = liveStatus();
+  const t = now();
+  liveKey = status.phase + (status.match?.id || "") + (status.next?.id || "");
+  let html = "";
+  if (status.phase === "live") {
+    const match = status.match;
+    const start = slotDate(match.id,"start"), end = slotDate(match.id,"end");
+    const minute = Math.min(SLOTS[match.id].end - SLOTS[match.id].start,Math.floor((t - start) / 60000) + 1);
+    const score = hasScore(match) ? Number(match.homeScore) + '<i>–</i>' + Number(match.awayScore) : "VS";
+    html = '<div class="live-head"><span class="live-badge">EN VIVO</span><span>' + esc(match.round) + ' · ' + slotLabel(match.id) + '</span></div>' +
+      boardHTML(match,'<strong class="live-score">' + score + '</strong><span class="live-minute" id="live-minute">' + minute + "'</span>") +
+      '<div class="live-progress"><i id="live-bar" style="width:' + ((t - start) / (end - start) * 100).toFixed(1) + '%"></i></div>' +
+      '<p class="live-remaining">Quedan <b id="live-clock">' + countdown(end - t) + '</b></p>' +
+      upNextHTML(status.next,status.next?.id === "final" ? "Gran final" : "Siguiente");
+  } else if (status.phase === "before" || status.phase === "break") {
+    const match = status.next;
+    const isBefore = status.phase === "before";
+    html = '<div class="live-head"><span class="live-badge ' + (isBefore ? "soon" : "rest") + '">' + (isBefore ? "PRÓXIMAMENTE" : "DESCANSO") + '</span><span>' +
+      esc(match.round) + ' · ' + slotLabel(match.id) + '</span></div>' +
+      boardHTML(match,'<span class="live-label">' + (isBefore ? "Arranca en" : "Empieza en") + '</span><strong class="live-countdown" id="live-clock">' + countdown(slotDate(match.id,"start") - t) + '</strong>') +
+      '<p class="live-remaining">' + (isBefore ? "Sábado 12 de diciembre · 7:00 PM · " + EVENT.venue : (match.id === "final" ? "Prepárense: se viene la gran final 🏆" : "Hidratación · el siguiente equipo a la cancha")) + '</p>';
+  } else {
+    const final = finalMatch();
+    const champion = final.played && final.homeScore !== final.awayScore
+      ? sideName(Number(final.homeScore) > Number(final.awayScore) ? final.home : final.away) : "";
+    html = '<div class="live-head"><span class="live-badge done">FINALIZADO</span><span>Gracias por jugar</span></div>' +
+      '<div class="live-done">' + (champion ? '🏆<strong>' + esc(champion) + '</strong><span>Campeón de PICHANGA</span>' : '🏁<strong>Torneo terminado</strong><span>Revisa resultados y tabla</span>') + '</div>';
+  }
+  $("#live-panel").innerHTML = html + timelineHTML(status);
+}
+function tickLive() {
+  const status = liveStatus();
+  if (status.phase + (status.match?.id || "") + (status.next?.id || "") !== liveKey) { render(); return; }
+  const t = now();
+  const clockEl = $("#live-clock");
+  if (status.phase === "live") {
+    const start = slotDate(status.match.id,"start"), end = slotDate(status.match.id,"end");
+    if (clockEl) clockEl.textContent = countdown(end - t);
+    const bar = $("#live-bar");
+    if (bar) bar.style.width = ((t - start) / (end - start) * 100).toFixed(1) + "%";
+    const minuteEl = $("#live-minute");
+    if (minuteEl) minuteEl.textContent = Math.min(SLOTS[status.match.id].end - SLOTS[status.match.id].start,Math.floor((t - start) / 60000) + 1) + "'";
+  } else if (status.next && clockEl) {
+    clockEl.textContent = countdown(slotDate(status.next.id,"start") - t);
+  }
 }
 function render() {
   renderTeams();
-  renderMatches();
   renderStandings();
   renderFinal();
+  renderMatches();
+  renderLive();
 }
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach(button => button.classList.toggle("active",button.dataset.tab === name));
@@ -268,7 +384,7 @@ function adminViewTeams() {
 }
 function adminViewScores() {
   const matches = state.matches;
-  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">MARCADOR</p><h2>Actualizar resultados</h2><p>Ingresa el marcador y marca cada partido como finalizado.</p></div></div>' +
+  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">MARCADOR</p><h2>Actualizar resultados</h2><p>Puedes actualizar el marcador durante el partido y se verá en vivo. Al terminar, marca «Resultado finalizado».</p></div></div>' +
     matches.map(match => {
       const isFinal = match.id === "final";
       const qualified = qualifiedTeams();
@@ -276,7 +392,7 @@ function adminViewScores() {
       const awayId = isFinal ? (qualified[1]?.id || "") : match.away;
       const homeLabel = homeId ? teamName(homeId) : "Por definir";
       const awayLabel = awayId ? teamName(awayId) : "Por definir";
-      return '<article class="score-editor-card ' + (isFinal ? "score-final" : "") + '"><div class="score-editor-heading"><strong>' + esc(match.round) + (isFinal ? ' 🏆' : '') + '</strong><span>' + (match.played ? "Finalizado" : "Pendiente") + '</span></div>' +
+      return '<article class="score-editor-card ' + (isFinal ? "score-final" : "") + '"><div class="score-editor-heading"><strong>' + esc(match.round) + (isFinal ? ' 🏆' : '') + ' <small>' + slotLabel(match.id) + '</small></strong><span>' + (match.played ? "Finalizado" : "Pendiente") + '</span></div>' +
         '<div class="score-editor-row"><label><span>' + esc(homeLabel) + '</span><input type="number" min="0" max="99" inputmode="numeric" data-score-home="' + match.id + '" value="' + (match.homeScore ?? "") + '" ' + (isFinal && !homeId ? "disabled" : "") + '></label>' +
         '<b>:</b><label><span>' + esc(awayLabel) + '</span><input type="number" min="0" max="99" inputmode="numeric" data-score-away="' + match.id + '" value="' + (match.awayScore ?? "") + '" ' + (isFinal && !awayId ? "disabled" : "") + '></label></div>' +
         '<label class="finished-toggle"><input type="checkbox" data-played="' + match.id + '" ' + (match.played ? "checked" : "") + ' ' + (isFinal && !homeId ? "disabled" : "") + '> Resultado finalizado</label></article>';
@@ -287,8 +403,8 @@ function adminViewScores() {
       const awayInput = $('[data-score-away="' + match.id + '"]');
       const playedInput = $('[data-played="' + match.id + '"]');
       if (homeInput && awayInput && playedInput) {
-        match.homeScore = homeInput.value === "" ? "" : Math.max(0,Number(homeInput.value) || 0);
-        match.awayScore = awayInput.value === "" ? "" : Math.max(0,Number(awayInput.value) || 0);
+        match.homeScore = homeInput.value === "" ? "" : Math.max(0,Math.floor(Number(homeInput.value)) || 0);
+        match.awayScore = awayInput.value === "" ? "" : Math.max(0,Math.floor(Number(awayInput.value)) || 0);
         match.played = playedInput.checked && homeInput.value !== "" && awayInput.value !== "";
       }
     });
@@ -333,4 +449,5 @@ $("#login-form").addEventListener("submit",async event => {
   }
 });
 render();
+setInterval(tickLive,1000);
 initCloud();

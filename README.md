@@ -6,18 +6,23 @@ Aplicación web mobile-first para organizar un torneo de fútbol 7 con cuatro eq
 - Vista pública sin iniciar sesión: equipos y escudos, calendario de siete partidos, resultados y tabla de clasificación.
 - Panel privado para actualizar los cuatro equipos, subir sus escudos y registrar los resultados.
 - Los dos primeros de la fase de liga clasifican a la final.
-- Cada partido contempla 14 minutos de juego y 3 minutos de rehidratación (17 minutos por partido).
+- Sábado 12 de diciembre de 2026, de 7:00 PM a 9:00 PM aprox., en Cancha La 10 (https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9).
+- Cada partido dura 14 minutos con 2 minutos de descanso entre partidos; tras el partido 6 hay 5 minutos de descanso y la gran final dura 15 minutos.
+- Panel «En vivo»: muestra en tiempo real el partido en juego (minuto, tiempo restante y marcador), el descanso y qué equipos juegan después. El marcador se actualiza en vivo si el administrador lo guarda durante el partido.
+- Para probar el panel antes del torneo, abre la página con `?hora=19:20` (simula esa hora del día del torneo).
 - Actualización en vivo entre dispositivos mediante Supabase Realtime.
 - No se registran jugadores ni goleadores.
 
 ## Calendario
 La fase de liga tiene seis partidos, todos contra todos:
-1. Equipo A vs. Equipo B
-2. Equipo C vs. Equipo D
-3. Equipo A vs. Equipo C
-4. Equipo B vs. Equipo D
-5. Equipo A vs. Equipo D
-6. Equipo B vs. Equipo C
+1. 7:00 – 7:14 PM · Equipo A vs. Equipo B
+2. 7:16 – 7:30 PM · Equipo C vs. Equipo D
+3. 7:32 – 7:46 PM · Equipo A vs. Equipo C
+4. 7:48 – 8:02 PM · Equipo B vs. Equipo D
+5. 8:04 – 8:18 PM · Equipo A vs. Equipo D
+6. 8:20 – 8:34 PM · Equipo B vs. Equipo C
+
+Descanso de 5 minutos y gran final de 8:39 a 8:54 PM.
 
 El séptimo partido es la gran final entre los dos primeros de la tabla. La final no modifica la clasificación de la fase de liga.
 
