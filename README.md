@@ -14,7 +14,7 @@ HTML, CSS, JavaScript y Supabase (Database, Auth y Realtime). No se necesita Tav
 ## Configuración
 1. Crea un proyecto en https://supabase.com/.
 2. Ejecuta `supabase/schema.sql` en SQL Editor.
-3. En Authentication, crea manualmente el usuario `pichanga@pichanga.local` con una contraseña segura de al menos 8 caracteres. No uses la contraseña `123`: es demasiado débil y no cumple los requisitos mínimos recomendados.
+3. En Authentication, crea manualmente el usuario `pichanga.admin@pichanga.local` con una contraseña segura de al menos 8 caracteres. No uses la contraseña `123`: es demasiado débil y no cumple los requisitos mínimos recomendados.
 4. En Database / Replication, habilita Realtime para `public.tournament_state`.
 5. Copia `config.example.js` como `config.js` y coloca el Project URL y la anon/public key. La anon key está diseñada para estar en el navegador; nunca coloques la clave `service_role` aquí.
 6. Publica la carpeta raíz en Netlify, Vercel o GitHub Pages. Asegúrate de incluir `config.js` en el despliegue y mantener privadas las credenciales administrativas.
