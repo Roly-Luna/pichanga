@@ -35,9 +35,9 @@ function normalizeState(value){
  });
  return {teams:teams.length?teams:fallback.teams,matches:matches.length?matches:fallback.matches};
 }
-let state=load(),supabase=null,channel=null,isAdmin=false,session=null;
+let state=load(),supabaseClient=null,channel=null,isAdmin=false,session=null;
 function load(){try{return normalizeState(JSON.parse(localStorage.getItem(STORAGE)))}catch(error){console.warn('Estado local inválido, se inicia un torneo limpio:',error);return seed()}}
-function persist(){state=normalizeState(state);localStorage.setItem(STORAGE,JSON.stringify(state));render();if(supabase&&isAdmin)saveCloud()}
+function persist(){state=normalizeState(state);localStorage.setItem(STORAGE,JSON.stringify(state));render();if(supabaseClient&&isAdmin)saveCloud()}
 function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function team(id){return state.teams.find(t=>t.id===id)||{name:'Por definir',logo:''}}
 function crest(t,cls='crest'){return t.logo?'<span class="'+cls+'"><img alt="Escudo '+esc(t.name)+'" src="'+t.logo+'"></span>':'<span class="'+cls+'">'+esc(initials(t.name))+'</span>'}
@@ -50,7 +50,7 @@ function calendarActions(m){if(!m.date)return '<span class="schedule-pending">Fe
 function matchCard(m){const h=team(m.home),a=team(m.away);const dateLabel=m.date?new Date(m.date+'T12:00:00').toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric'}):'Fecha por confirmar';return '<article class="match-card"><div class="match-top"><span>'+esc(m.round)+'</span><span class="status '+(m.played?'done':'')+'">'+(m.played?'FINALIZADO':'PROGRAMADO')+'</span></div><div class="match-teams"><div class="match-team">'+crest(h)+'<span>'+esc(h.name)+'</span></div><div class="score">'+(m.played?m.homeScore+' <small>–</small> '+m.awayScore:'VS')+'</div><div class="match-team">'+crest(a)+'<span>'+esc(a.name)+'</span></div></div><div class="match-date">'+dateLabel+' · 7:00 p. m. – 9:00 p. m.</div><div class="match-location"><a href="'+MAP_URL+'" target="_blank" rel="noopener">La 10 · Ver ubicación</a></div>'+calendarActions(m)+'</article>';}
 function tableHTML(rows){return '<div class="table-wrap"><table><thead><tr><th>Pos.</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>PTS</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i<2?'qualified':'')+'"><td><span class="rank">'+(i+1)+'</span></td><td><span class="team-name"><span class="mini-crest">'+esc(initials(r.name))+'</span>'+esc(r.name)+'</span></td>'+['PJ','PG','PE','PP','GF','GC','DG','PTS'].map(k=>'<td><b>'+(r[k]??0)+'</b></td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 function scorerHTML(rows,limit){if(!rows.length)return '<div class="empty">Todavía no hay goles registrados.</div>';return rows.slice(0,limit||99).map((r,i)=>'<div class="scorer-row"><span class="scorer-avatar">'+(i+1)+'</span><span class="scorer-info"><strong>'+esc(r.player)+'</strong><small>'+esc(r.team)+'</small></span><b class="goals">'+r.goals+' ⚽</b></div>').join('')}
-function render(){const played=state.matches.filter(m=>m.played).length;$('#connection-label').textContent=hasCloud?(supabase?'En vivo':'Conectando'):'Vista local';$('#match-progress').textContent=played+' de 7 partidos jugados';$('#featured-matches').innerHTML=state.matches.slice(0,3).map(matchCard).join('');$('#all-matches').innerHTML=state.matches.map(matchCard).join('');const rows=standings();$('#mini-standings').innerHTML=tableHTML(rows);$('#standings-table').innerHTML=tableHTML(rows);$('#mini-scorers').innerHTML=scorerHTML(scorers(),4);$('#scorers-table').innerHTML=scorerHTML(scorers());$('#team-list').innerHTML=state.teams.map(t=>'<article class="team-card"><div class="team-head">'+crest(t,'team-logo')+'<div><h3>'+esc(t.name)+'</h3><small>'+(t.players||[]).length+' jugadores</small></div></div><ul class="player-list">'+(t.players||[]).map((p,i)=>'<li><span>'+esc(p)+'</span><small>#'+(i+1)+'</small></li>').join('')+'</ul>'+((t.players||[]).length?'':'<p class="muted">Plantilla pendiente de registrar.</p>')+'</article>').join('');$('#updated-at').textContent='Actualizado '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}
+function render(){const played=state.matches.filter(m=>m.played).length;$('#connection-label').textContent=hasCloud?(supabaseClient?'En vivo':'Conectando'):'Vista local';$('#match-progress').textContent=played+' de 7 partidos jugados';$('#featured-matches').innerHTML=state.matches.slice(0,3).map(matchCard).join('');$('#all-matches').innerHTML=state.matches.map(matchCard).join('');const rows=standings();$('#mini-standings').innerHTML=tableHTML(rows);$('#standings-table').innerHTML=tableHTML(rows);$('#mini-scorers').innerHTML=scorerHTML(scorers(),4);$('#scorers-table').innerHTML=scorerHTML(scorers());$('#team-list').innerHTML=state.teams.map(t=>'<article class="team-card"><div class="team-head">'+crest(t,'team-logo')+'<div><h3>'+esc(t.name)+'</h3><small>'+(t.players||[]).length+' jugadores</small></div></div><ul class="player-list">'+(t.players||[]).map((p,i)=>'<li><span>'+esc(p)+'</span><small>#'+(i+1)+'</small></li>').join('')+'</ul>'+((t.players||[]).length?'':'<p class="muted">Plantilla pendiente de registrar.</p>')+'</article>').join('');$('#updated-at').textContent='Actualizado '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}
 function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='view-'+name))}
 window.switchTab=switchTab;
 document.addEventListener('click',e=>{const tab=e.target.closest('[data-tab]');if(tab)switchTab(tab.dataset.tab);const go=e.target.closest('[data-go]');if(go)switchTab(go.dataset.go)});
@@ -66,8 +66,8 @@ const adminOpenButton=document.getElementById('admin-open');
 if(adminOpenButton)adminOpenButton.addEventListener('click',openAdmin);
 $('#admin-close').addEventListener('click',()=>$('#admin-modal').classList.add('hidden'));
 $('#admin-modal').addEventListener('click',e=>{if(e.target.id==='admin-modal')$('#admin-modal').classList.add('hidden')});
-async function initCloud(){if(!hasCloud){$('#connection-label').textContent='Vista local';return}try{supabase=window.supabase.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey);const {data:authData}=await supabase.auth.getSession();const currentUser=authData?.session?.user;if(currentUser&&(currentUser.email||'').toLowerCase()===(CONFIG.adminEmail||'').toLowerCase()){session=authData.session;isAdmin=true;}const {data,error}=await supabase.from('tournament_state').select('data').eq('id',1).single();if(error)throw error;if(data?.data){state=normalizeState(data.data);localStorage.setItem(STORAGE,JSON.stringify(state));render()}channel=supabase.channel('pichanga-live').on('postgres_changes',{event:'UPDATE',schema:'public',table:'tournament_state',filter:'id=eq.1'},payload=>{if(!isAdmin){state=payload.new.data;localStorage.setItem(STORAGE,JSON.stringify(state));render()}}).subscribe(s=>{$('#connection-label').textContent=s==='SUBSCRIBED'?'En vivo':'Conectando'});$('#connection-label').textContent='En vivo';if(isAdmin)showAdminDashboard()}catch(err){console.error(err);$('#connection-label').textContent='Sin conexión en vivo';notify('No se pudo conectar con la base de datos')}}
-async function saveCloud(){if(!supabase)return;const {error}=await supabase.from('tournament_state').update({data:state,updated_at:new Date().toISOString()}).eq('id',1);if(error)notify('No se pudo guardar en la nube: '+error.message)}
+async function initCloud(){if(!hasCloud){$('#connection-label').textContent='Vista local';return}try{supabaseClient=window.supabaseClient.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey);const {data:authData}=await supabaseClient.auth.getSession();const currentUser=authData?.session?.user;if(currentUser&&(currentUser.email||'').toLowerCase()===(CONFIG.adminEmail||'').toLowerCase()){session=authData.session;isAdmin=true;}const {data,error}=await supabaseClient.from('tournament_state').select('data').eq('id',1).single();if(error)throw error;if(data?.data){state=normalizeState(data.data);localStorage.setItem(STORAGE,JSON.stringify(state));render()}channel=supabaseClient.channel('pichanga-live').on('postgres_changes',{event:'UPDATE',schema:'public',table:'tournament_state',filter:'id=eq.1'},payload=>{if(!isAdmin){state=payload.new.data;localStorage.setItem(STORAGE,JSON.stringify(state));render()}}).subscribe(s=>{$('#connection-label').textContent=s==='SUBSCRIBED'?'En vivo':'Conectando'});$('#connection-label').textContent='En vivo';if(isAdmin)showAdminDashboard()}catch(err){console.error(err);$('#connection-label').textContent='Sin conexión en vivo';notify('No se pudo conectar con la base de datos')}}
+async function saveCloud(){if(!supabaseClient)return;const {error}=await supabaseClient.from('tournament_state').update({data:state,updated_at:new Date().toISOString()}).eq('id',1);if(error)notify('No se pudo guardar en la nube: '+error.message)}
 function showAdminDashboard(){
  $('#admin-modal').classList.add('hidden');
  $('#public-header').classList.add('hidden');
@@ -85,16 +85,16 @@ $('#login-form').addEventListener('submit',async e=>{
  const email=(CONFIG.adminEmail||'pichanga.admin@pichanga.local').trim().toLowerCase(),password=$('#password').value;
  const submit=$('#login-submit');submit.disabled=true;submit.textContent='Verificando...';
  $('#login-error').textContent='';
- if(!supabase){$('#login-error').textContent='No hay conexión con Supabase. Revisa config.js y vuelve a cargar.';submit.disabled=false;submit.textContent='Ingresar al panel';return}
+ if(!supabaseClient){$('#login-error').textContent='No hay conexión con Supabase. Revisa config.js y vuelve a cargar.';submit.disabled=false;submit.textContent='Ingresar al panel';return}
  try{
-  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
   if(error){
    const message=error.message||'Error de autenticación';
    $('#login-error').textContent=/invalid login credentials/i.test(message)?'Usuario interno o contraseña incorrectos. Verifica que hayas creado pichanga.admin@pichanga.local en Supabase → Authentication → Users y que tenga la contraseña correcta.':message;
    return;
   }
   if((data.user?.email||'').toLowerCase()!==email){
-   await supabase.auth.signOut();
+   await supabaseClient.auth.signOut();
    $('#login-error').textContent='Esta cuenta no tiene permisos de organización.';
    return;
   }
@@ -106,7 +106,7 @@ $('#login-form').addEventListener('submit',async e=>{
  }
 });
 $('#logout').addEventListener('click',async()=>{
- if(supabase)await supabase.auth.signOut();
+ if(supabaseClient)await supabaseClient.auth.signOut();
  isAdmin=false;session=null;$('#admin-editor').innerHTML='';
  showPublicTournament();notify('Sesión cerrada');
 });
