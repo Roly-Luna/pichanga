@@ -1,6 +1,6 @@
-/* Copia tus credenciales públicas de Supabase aquí. Nunca coloques service_role keys en el navegador. */
+/* Credenciales publicas de Supabase. Nunca coloques aqui una secret key o service_role key. */
 window.PICHANGA_CONFIG = {
-  supabaseUrl: "TU_SUPABASE_URL",
-  supabaseAnonKey: "TU_SUPABASE_ANON_KEY",
+  supabaseUrl: "https://awyenosbaanddezywrwk.supabase.co",
+  supabaseAnonKey: "sb_publishable_7hbPU1vQL3awcdU3GsPhUA_K6Y-9RGi",
   adminEmail: "pichanga@pichanga.local"
 };
