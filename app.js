@@ -1,5 +1,7 @@
 /* PICHANGA - aplicación del torneo */
 const CONFIG=window.PICHANGA_CONFIG||{};
+window.addEventListener('error',event=>{const label=document.getElementById('connection-label');if(label)label.textContent='Error de JavaScript';const toast=document.getElementById('toast');if(toast){toast.textContent='Error JavaScript: '+(event.message||'revisa la consola del navegador');toast.classList.add('show')}console.error(event.error||event.message)});
+window.addEventListener('unhandledrejection',event=>{const label=document.getElementById('connection-label');if(label)label.textContent='Error de conexión';console.error(event.reason)});
 const hasCloud=Boolean(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey&&!CONFIG.supabaseUrl.includes('TU_'));
 const STORAGE='pichanga-tournament-v1';
 const $=s=>document.querySelector(s);
