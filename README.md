@@ -7,7 +7,13 @@ Aplicación web mobile-first para organizar un torneo de fútbol 7 con cuatro eq
 - Panel privado para actualizar los cuatro equipos, subir sus escudos y registrar los resultados.
 - Los dos primeros de la fase de liga clasifican a la final.
 - Sábado 12 de diciembre de 2026, de 7:00 PM a 9:00 PM aprox., en Cancha La 10 (https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9).
-- Cada partido dura 14 minutos con 2 minutos de descanso entre partidos; tras el partido 6 hay 5 minutos de descanso y la gran final dura 15 minutos.
+- Cada partido dura 12 minutos con 2 minutos de descanso entre partidos; tras el partido 6 hay 5 minutos de descanso y la gran final dura 15 minutos.
+- Control de horario para el administrador: «Empieza ahora» ajusta todo el horario si un partido arranca tarde; también ±1 min, +5 min y «A tiempo».
+- La final empatada se define por penales. En la tabla, el desempate es: diferencia de goles, goles a favor y enfrentamiento directo.
+- Aviso de «¡GOL!» en pantalla para el público cuando sube el marcador del partido en vivo.
+- Botón «Compartir torneo» (WhatsApp o menú de compartir del teléfono).
+- Botón «Reiniciar resultados»: deja todos los partidos 0 – 0 y abiertos (útil para limpiar pruebas antes del torneo).
+- Modo prueba solo en local: `?inicio=14:15&duracion=2` mueve el torneo a hoy con partidos cortos.
 - Panel «En vivo»: muestra en tiempo real el partido en juego (minuto, tiempo restante y marcador), el descanso y qué equipos juegan después. El marcador se actualiza en vivo si el administrador lo guarda durante el partido.
 - Para probar el panel antes del torneo, abre la página con `?hora=19:20` (simula esa hora del día del torneo).
 - Actualización en vivo entre dispositivos mediante Supabase Realtime.
@@ -15,14 +21,14 @@ Aplicación web mobile-first para organizar un torneo de fútbol 7 con cuatro eq
 
 ## Calendario
 La fase de liga tiene seis partidos, todos contra todos:
-1. 7:00 – 7:14 PM · Equipo A vs. Equipo B
-2. 7:16 – 7:30 PM · Equipo C vs. Equipo D
-3. 7:32 – 7:46 PM · Equipo A vs. Equipo C
-4. 7:48 – 8:02 PM · Equipo B vs. Equipo D
-5. 8:04 – 8:18 PM · Equipo A vs. Equipo D
-6. 8:20 – 8:34 PM · Equipo B vs. Equipo C
+1. 7:00 – 7:12 PM · Equipo A vs. Equipo B
+2. 7:14 – 7:26 PM · Equipo C vs. Equipo D
+3. 7:28 – 7:40 PM · Equipo A vs. Equipo C
+4. 7:42 – 7:54 PM · Equipo B vs. Equipo D
+5. 7:56 – 8:08 PM · Equipo A vs. Equipo D
+6. 8:10 – 8:22 PM · Equipo B vs. Equipo C
 
-Descanso de 5 minutos y gran final de 8:39 a 8:54 PM.
+Descanso de 5 minutos y gran final de 8:27 a 8:42 PM.
 
 El séptimo partido es la gran final entre los dos primeros de la tabla. La final no modifica la clasificación de la fase de liga.
 
@@ -30,7 +36,8 @@ El séptimo partido es la gran final entre los dos primeros de la tabla. La fina
 - Victoria: 3 puntos.
 - Empate: 1 punto.
 - Derrota: 0 puntos.
-- Desempate: diferencia de goles y goles a favor.
+- Desempate: diferencia de goles, goles a favor y enfrentamiento directo.
+- Final empatada: penales.
 
 ## Tecnologías
 HTML, CSS, JavaScript y Supabase (Database, Auth y Realtime).

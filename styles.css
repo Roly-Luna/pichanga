@@ -77,7 +77,7 @@ footer strong{color:var(--green);font:700 14px "Space Grotesk"}
 .admin-header .eyebrow{margin-bottom:4px}
 .admin-header-actions{display:flex;align-items:center;gap:8px}
 .admin-content{width:min(850px,calc(100% - 28px));margin:22px auto 50px}
-.admin-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.admin-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .admin-tab{min-height:46px;border:0;border-radius:8px;background:transparent;color:#5f6d64;font-size:14px;font-weight:800}
 .admin-tab.active{background:#eaf5ed;color:#176b3e}
 #admin-editor{display:grid;gap:13px}
@@ -193,45 +193,104 @@ tbody tr.qualified td:first-child{box-shadow:inset 3px 0 0 #1c9a58;font-weight:8
 .theme-toggle{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;padding:0;border:1px solid #dce6de;border-radius:50%;background:transparent;font-size:17px;line-height:1;transition:background .15s}
 .theme-toggle:hover{background:#0000000a}
 @media(max-width:700px){.theme-toggle{width:37px;height:37px;font-size:15px}.admin-header-actions .theme-toggle{flex:0 0 40px}}
-/* ---- Tema oscuro ---- */
-[data-theme=dark]{color-scheme:dark;--ink:#e8f1eb;--muted:#93a69a;--line:#22352a;--card:#121e18}
-[data-theme=dark] body,[data-theme=dark] .admin-shell{background:linear-gradient(180deg,#0d1c14 0,#0a1410 360px);color:#e8f1eb}
-[data-theme=dark] .topbar,[data-theme=dark] .admin-header{background:#0d1812e6;border-color:var(--line)}
-[data-theme=dark] .brand{color:#e8f1eb}
-[data-theme=dark] .connection{color:#7fd39f}
-[data-theme=dark] .theme-toggle,[data-theme=dark] .admin-open,[data-theme=dark] .secondary-btn{border-color:#2b4033;background:#16241c;color:#dce8e0}
-[data-theme=dark] .theme-toggle:hover{background:#ffffff14}
-[data-theme=dark] .eyebrow{color:#7fbf96}
-[data-theme=dark] .tabs,[data-theme=dark] .admin-tabs{background:#121e18ed;border-color:var(--line)}
-[data-theme=dark] .tab,[data-theme=dark] .admin-tab{color:#9fb3a6}
-[data-theme=dark] .admin-tab.active{background:#1c3a29;color:#c8f26b}
-[data-theme=dark] .team-card,[data-theme=dark] .match-card,[data-theme=dark] .table-wrap,[data-theme=dark] .admin-team-card,[data-theme=dark] .score-editor-card,[data-theme=dark] .login-card{background:var(--card);border-color:var(--line);box-shadow:0 7px 22px #0005}
-[data-theme=dark] .team-card{border-top-color:#1c9a58}
-[data-theme=dark] .team-card-name,[data-theme=dark] .match-side b,[data-theme=dark] .match-score,[data-theme=dark] .final-team strong,[data-theme=dark] .final-result,[data-theme=dark] .score-editor-heading strong,[data-theme=dark] .table-team,[data-theme=dark] .admin-title h2,[data-theme=dark] .login-card h2,[data-theme=dark] .admin-header h1{color:#e8f1eb}
-[data-theme=dark] .match-top,[data-theme=dark] .score-editor-heading,[data-theme=dark] .admin-team-card label,[data-theme=dark] .score-editor-row label,[data-theme=dark] .login-card label{color:#b9cabe}
-[data-theme=dark] .team-logo,[data-theme=dark] .table-logo,[data-theme=dark] .final-logo,[data-theme=dark] .preview-logo{background:#1a2d22;border-color:#2b4033;color:#7fd39f}
-[data-theme=dark] .team-tag,[data-theme=dark] .match-time{background:#1a2d22;color:#9fe0b6}
-[data-theme=dark] .match-state{background:#3a2e14;color:#ffcf7a}
-[data-theme=dark] .match-state.played{background:#173523;color:#7fd39f}
-[data-theme=dark] .match-state.live{background:#4a1820;color:#ff8792}
-[data-theme=dark] .match-score.live{color:#ff6b78}
-[data-theme=dark] .match-card.is-live{border-color:#ff3b4e88}
-[data-theme=dark] .match-duration{border-color:var(--line);color:#93a69a}
-[data-theme=dark] .match-duration b{color:#7fd39f}
-[data-theme=dark] .final-card{background:radial-gradient(circle at 50% 0,#3a2e1455,transparent 55%),var(--card);border-color:#4a3d1c}
-[data-theme=dark] .final-status{background:#3a2e14;color:#ffd685}
-[data-theme=dark] .final-time,[data-theme=dark] .final-kicker{color:#f0c264}
-[data-theme=dark] th{background:#16241c;color:#a8baae}
+/* ---- Tema oscuro (alto contraste) ---- */
+[data-theme=dark]{color-scheme:dark;--ink:#f3f8f4;--muted:#b8c9bd;--line:#2f4a3a;--card:#17271e}
+[data-theme=dark] body,[data-theme=dark] .admin-shell{background:linear-gradient(180deg,#10211a 0,#0b1611 360px);color:#f3f8f4}
+[data-theme=dark] .topbar,[data-theme=dark] .admin-header{background:#0f1c15ee;border-color:var(--line)}
+[data-theme=dark] .brand{color:#f3f8f4}
+[data-theme=dark] .brand small{color:#a7bcae}
+[data-theme=dark] .connection{color:#8ff0b2}
+[data-theme=dark] .theme-toggle,[data-theme=dark] .admin-open,[data-theme=dark] .secondary-btn{border-color:#3a5a46;background:#1b2e23;color:#f3f8f4}
+[data-theme=dark] .theme-toggle:hover,[data-theme=dark] .secondary-btn:hover{background:#24402f}
+[data-theme=dark] .eyebrow,[data-theme=dark] .admin-team-label{color:#a6e8bd}
+[data-theme=dark] .section-note{color:var(--muted)}
+[data-theme=dark] .tabs,[data-theme=dark] .admin-tabs{background:#17271eee;border-color:var(--line)}
+[data-theme=dark] .tab,[data-theme=dark] .admin-tab{color:#cddbd1}
+[data-theme=dark] .admin-tab.active{background:#24452f;color:#d7ff7a}
+[data-theme=dark] .team-card,[data-theme=dark] .match-card,[data-theme=dark] .table-wrap,[data-theme=dark] .admin-team-card,[data-theme=dark] .score-editor-card,[data-theme=dark] .login-card{background:var(--card);border-color:var(--line);box-shadow:0 7px 22px #0006}
+[data-theme=dark] .team-card{border-top-color:#2fc471}
+[data-theme=dark] .team-card-name,[data-theme=dark] .match-side b,[data-theme=dark] .match-score,[data-theme=dark] .final-team strong,[data-theme=dark] .final-result,[data-theme=dark] .score-editor-heading strong,[data-theme=dark] .table-team,[data-theme=dark] .admin-title h2,[data-theme=dark] .login-card h2,[data-theme=dark] .admin-header h1{color:#f3f8f4}
+[data-theme=dark] .match-top,[data-theme=dark] .score-editor-heading,[data-theme=dark] .admin-team-card label,[data-theme=dark] .score-editor-row label,[data-theme=dark] .login-card label{color:#d3e0d7}
+[data-theme=dark] .versus,[data-theme=dark] .match-score span,[data-theme=dark] .match-score.pending{color:#a7bcae}
+[data-theme=dark] .team-logo,[data-theme=dark] .table-logo,[data-theme=dark] .final-logo,[data-theme=dark] .preview-logo{background:#223a2c;border-color:#3a5a46;color:#a6e8bd}
+[data-theme=dark] .team-tag,[data-theme=dark] .match-time{background:#223a2c;color:#b8f5cc}
+[data-theme=dark] .match-state{background:#4a3a14;color:#ffd98f}
+[data-theme=dark] .match-state.played{background:#1d4430;color:#a6e8bd}
+[data-theme=dark] .match-state.live{background:#5a1a24;color:#ffa3ab}
+[data-theme=dark] .match-score.live{color:#ff7d88}
+[data-theme=dark] .match-card.is-live{border-color:#ff5a6a}
+[data-theme=dark] .match-duration{border-color:var(--line);color:var(--muted)}
+[data-theme=dark] .match-duration b,[data-theme=dark] .score-editor-heading small{color:#a6e8bd}
+[data-theme=dark] .final-card{background:radial-gradient(circle at 50% 0,#4a3a1866,transparent 55%),var(--card);border-color:#5c4a22}
+[data-theme=dark] .final-status{background:#4a3a14;color:#ffdf9c}
+[data-theme=dark] .final-time,[data-theme=dark] .final-kicker,[data-theme=dark] .final-middle b{color:#ffcf6b}
+[data-theme=dark] th{background:#1d3226;color:#d3e0d7}
 [data-theme=dark] th,[data-theme=dark] td{border-color:var(--line)}
-[data-theme=dark] td{color:#c9d7ce}
-[data-theme=dark] td strong{color:#8fe0ac}
-[data-theme=dark] tbody tr.qualified{background:#163023}
-[data-theme=dark] tbody tr.qualified td:first-child{color:#8fe0ac}
-[data-theme=dark] .table-note,[data-theme=dark] footer,[data-theme=dark] .final-duration,[data-theme=dark] .admin-title p:not(.eyebrow),[data-theme=dark] .login-card p:not(.eyebrow):not(.error),[data-theme=dark] .score-editor-heading span,[data-theme=dark] .admin-preview{color:#93a69a}
+[data-theme=dark] td{color:#e3ece6}
+[data-theme=dark] td strong{color:#d7ff7a}
+[data-theme=dark] tbody tr.qualified{background:#1d3d2b}
+[data-theme=dark] tbody tr.qualified td:first-child{color:#d7ff7a;box-shadow:inset 3px 0 0 #2fc471}
+[data-theme=dark] .table-note,[data-theme=dark] footer,[data-theme=dark] .final-duration,[data-theme=dark] .admin-title p:not(.eyebrow),[data-theme=dark] .login-card p:not(.eyebrow):not(.error),[data-theme=dark] .score-editor-heading span,[data-theme=dark] .admin-preview,[data-theme=dark] .upload-label input{color:var(--muted)}
 [data-theme=dark] footer{border-color:var(--line)}
-[data-theme=dark] footer strong{color:#7fd39f}
-[data-theme=dark] .admin-team-card input:not([type=file]),[data-theme=dark] .score-editor-row input,[data-theme=dark] .login-card input{border-color:#2b4033;background:#0d1812;color:#e8f1eb}
-[data-theme=dark] .score-final{background:#1a1a10;border-color:#4a3d1c}
-[data-theme=dark] .modal-close{color:#93a69a}
-[data-theme=dark] .error{color:#ff8a8a}
-[data-theme=dark] .toast{background:#e8f1eb;color:#0a1410}
+[data-theme=dark] footer strong{color:#a6e8bd}
+[data-theme=dark] .admin-team-card input:not([type=file]),[data-theme=dark] .score-editor-row input,[data-theme=dark] .login-card input{border-color:#3a5a46;background:#0f1c15;color:#f3f8f4}
+[data-theme=dark] .score-final{background:#221f12;border-color:#5c4a22}
+[data-theme=dark] .live-panel{border:1px solid #2f4a3a}
+[data-theme=dark] .modal-close{color:var(--muted)}
+[data-theme=dark] .error{color:#ff9a9a}
+[data-theme=dark] .toast{background:#f3f8f4;color:#0b1611}
+/* ---- Logos sin fondo ---- */
+.admin-preview{flex-wrap:wrap}
+.admin-preview [data-clean-logo]{margin-left:auto;min-height:38px;font-size:12px}
+.admin-preview [data-clean-logo]:disabled{opacity:.5}
+.preview-logo img{object-fit:contain}
+
+/* ---- Panel en vivo compacto (administrador) ---- */
+.live-panel.compact{margin:0 0 14px;padding:14px}
+.live-panel.compact .live-board{margin:12px 0 8px}
+.live-panel.compact .live-logo{width:44px;height:44px;border-radius:13px;font-size:15px}
+.live-panel.compact .live-side b{font-size:13px}
+.live-panel.compact .live-score{font-size:32px}
+.live-panel.compact .live-countdown{font-size:24px}
+.live-panel.compact .live-remaining{margin-top:6px;font-size:13px}
+.live-panel.compact .live-timeline{margin-top:10px;padding-top:10px}
+#admin-editor .table-wrap{margin-top:2px}
+
+/* ---- Horario / retraso (administrador) ---- */
+.delay-card{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#fff}
+.delay-info{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.delay-info span{padding:5px 10px;border-radius:20px;background:#eef6f0;color:#167847;font-size:13px;font-weight:800}
+.delay-start{width:100%;min-height:52px;font-size:16px}
+.delay-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.delay-actions button{min-height:42px;padding:6px 4px;font-size:13px}
+.delay-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+/* ---- Penales ---- */
+.pens-row{display:grid;grid-template-columns:1fr 64px 14px 64px;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#fff6e3;color:#7a5a17;font-size:13px;font-weight:800}
+.pens-row small{display:block;font-weight:600;color:#9a7a37}
+.pens-row input{width:100%;height:44px;border:1px solid #e6d3a5;border-radius:10px;background:#fff;text-align:center;font:700 20px "Space Grotesk"}
+.pens-row b{text-align:center}
+.final-result small{display:block;margin-top:4px;color:#a27a2d;font-size:14px}
+.final-champion{margin-top:12px;color:#7a5a17;font-size:18px}
+.final-champion b{font-family:"Space Grotesk"}
+.live-pens{margin:6px 0 0;color:var(--amber);text-align:center;font-size:14px;font-weight:800}
+.live-delay{color:var(--amber);font-weight:800}
+/* ---- Botones extra ---- */
+.danger-btn{width:100%;min-height:44px;margin-top:2px;border:1px solid #f0c4c4;border-radius:11px;background:transparent;color:#b43c3c;font-size:13px;font-weight:800}
+.share-btn{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:40px;padding:8px 14px;border:1px solid #ffffff40;border-radius:30px;background:#ffffff1a;color:#fff;font-size:13px;font-weight:800}
+.share-btn:hover{background:#ffffff2a}
+/* ---- Aviso de gol ---- */
+.goal-banner{position:fixed;left:50%;top:84px;z-index:90;display:grid;justify-items:center;gap:2px;width:min(92vw,360px);padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#ff3b4e,#d3202f);color:#fff;text-align:center;box-shadow:0 18px 40px #d3202f55;opacity:0;transform:translate(-50%,-20px) scale(.9);pointer-events:none;transition:.25s}
+.goal-banner.show{opacity:1;transform:translate(-50%,0) scale(1);animation:goal-pop .5s}
+.goal-banner span{font-size:34px;animation:roll 1s linear infinite}
+.goal-banner b{font:700 28px "Space Grotesk";letter-spacing:1px}
+.goal-banner strong{font-size:17px}
+.goal-banner em{font-style:normal;font-size:14px;opacity:.9}
+@keyframes goal-pop{0%{transform:translate(-50%,-20px) scale(.8)}60%{transform:translate(-50%,0) scale(1.06)}100%{transform:translate(-50%,0) scale(1)}}
+@media(max-width:700px){.delay-actions{grid-template-columns:repeat(2,1fr)}.pens-row{grid-template-columns:1fr 56px 12px 56px;font-size:12px}.goal-banner{top:72px}}
+[data-theme=dark] .delay-card{background:var(--card);border-color:var(--line)}
+[data-theme=dark] .delay-info span{background:#223a2c;color:#b8f5cc}
+[data-theme=dark] .pens-row{background:#2e2712;color:#ffdf9c}
+[data-theme=dark] .pens-row small{color:#e0c27a}
+[data-theme=dark] .pens-row input{border-color:#5c4a22;background:#0f1c15;color:#f3f8f4}
+[data-theme=dark] .final-result small,[data-theme=dark] .final-champion{color:#ffcf6b}
+[data-theme=dark] .danger-btn{border-color:#6a2a2a;color:#ff9a9a}
