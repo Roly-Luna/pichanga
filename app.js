@@ -232,7 +232,7 @@ async function saveCloud() {
   if (error) notify("No se pudo guardar: " + error.message);
 }
 function adminViewTeams() {
-  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">CONFIGURACIÓN</p><h2>Equipos y escudos</h2><p>Completa los cuatro equipos. No se registran jugadores.</p></div></div>' +
+  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">CONFIGURACIÓN</p><h2>Equipos y escudos</h2><p>Completa los cuatro equipos con su nombre y escudo.</p></div></div>' +
     '<div class="admin-team-grid">' + state.teams.map(item =>
       '<article class="admin-team-card"><div class="admin-team-label">EQUIPO ' + item.id + '</div>' +
       '<label>Nombre del equipo<input type="text" maxlength="40" data-name="' + item.id + '" value="' + esc(item.name) + '" placeholder="Escribe el nombre"></label>' +
