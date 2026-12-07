@@ -16,7 +16,19 @@ const fixtures = [
 /* Horario: 12 de diciembre de 2026, Cancha La 10. Partidos de 14 min + 2 min de descanso;
    tras el partido 6, 5 min de descanso y gran final de 15 min. Hora local del dispositivo. */
 const EVENT = {year:2026,month:11,day:12,venue:"Cancha La 10",map:"https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9"};
-const KICKOFF = 19 * 60, GAME = 14, REST = 2, FINAL_REST = 5, FINAL_GAME = 15;
+let KICKOFF = 19 * 60, GAME = 14, REST = 2, FINAL_REST = 5, FINAL_GAME = 15;
+/* Modo prueba SOLO en local: ?inicio=14:15&duracion=2 mueve el torneo a HOY a esa hora,
+   con partidos de N minutos (descansos de 1 min). En el sitio publicado se ignora. */
+const testParams = new URLSearchParams(location.search);
+if (["localhost","127.0.0.1"].includes(location.hostname) && /^\d{1,2}:\d{2}$/.test(testParams.get("inicio") || "")) {
+  const today = new Date();
+  const [h,m] = testParams.get("inicio").split(":").map(Number);
+  Object.assign(EVENT,{year:today.getFullYear(),month:today.getMonth(),day:today.getDate()});
+  KICKOFF = h * 60 + m;
+  GAME = Math.max(1,Number(testParams.get("duracion")) || GAME);
+  FINAL_GAME = GAME;
+  REST = FINAL_REST = 1;
+}
 const SLOTS = {};
 fixtures.forEach(([id],index) => {
   const start = id === "final" ? KICKOFF + 5 * (GAME + REST) + GAME + FINAL_REST : KICKOFF + index * (GAME + REST);
@@ -225,7 +237,7 @@ function renderLive() {
     const score = hasScore(match) ? Number(match.homeScore) + '<i>–</i>' + Number(match.awayScore) : "VS";
     html = '<div class="live-head"><span class="live-badge">EN VIVO</span><span>' + esc(match.round) + ' · ' + slotLabel(match.id) + '</span></div>' +
       boardHTML(match,'<strong class="live-score">' + score + '</strong><span class="live-minute" id="live-minute">' + minute + "'</span>") +
-      '<div class="live-progress"><i id="live-bar" style="width:' + ((t - start) / (end - start) * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="live-progress"><i id="live-bar" style="width:' + ((t - start) / (end - start) * 100).toFixed(1) + '%"><span class="live-ball" aria-hidden="true">⚽</span></i></div>' +
       '<p class="live-remaining">Quedan <b id="live-clock">' + countdown(end - t) + '</b></p>' +
       upNextHTML(status.next,status.next?.id === "final" ? "Gran final" : "Siguiente");
   } else if (status.phase === "before" || status.phase === "break") {
@@ -384,7 +396,7 @@ function adminViewTeams() {
 }
 function adminViewScores() {
   const matches = state.matches;
-  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">MARCADOR</p><h2>Actualizar resultados</h2><p>Puedes actualizar el marcador durante el partido y se verá en vivo. Al terminar, marca «Resultado finalizado».</p></div></div>' +
+  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">MARCADOR</p><h2>Actualizar resultados</h2><p>Actualiza el marcador durante el partido con «Guardar marcador» y se verá en vivo. Al terminar, pulsa «Terminar partido» (puedes reabrirlo si te equivocas).</p></div></div>' +
     matches.map(match => {
       const isFinal = match.id === "final";
       const qualified = qualifiedTeams();
@@ -395,27 +407,41 @@ function adminViewScores() {
       return '<article class="score-editor-card ' + (isFinal ? "score-final" : "") + '"><div class="score-editor-heading"><strong>' + esc(match.round) + (isFinal ? ' 🏆' : '') + ' <small>' + slotLabel(match.id) + '</small></strong><span>' + (match.played ? "Finalizado" : "Pendiente") + '</span></div>' +
         '<div class="score-editor-row"><label><span>' + esc(homeLabel) + '</span><input type="number" min="0" max="99" inputmode="numeric" data-score-home="' + match.id + '" value="' + (match.homeScore ?? "") + '" ' + (isFinal && !homeId ? "disabled" : "") + '></label>' +
         '<b>:</b><label><span>' + esc(awayLabel) + '</span><input type="number" min="0" max="99" inputmode="numeric" data-score-away="' + match.id + '" value="' + (match.awayScore ?? "") + '" ' + (isFinal && !awayId ? "disabled" : "") + '></label></div>' +
-        '<label class="finished-toggle"><input type="checkbox" data-played="' + match.id + '" ' + (match.played ? "checked" : "") + ' ' + (isFinal && !homeId ? "disabled" : "") + '> Resultado finalizado</label></article>';
-    }).join("") + '<button class="primary-btn save-wide" id="save-scores" type="button">Guardar resultados</button>';
-  $("#save-scores").addEventListener("click",() => {
-    state.matches.forEach(match => {
-      const homeInput = $('[data-score-home="' + match.id + '"]');
-      const awayInput = $('[data-score-away="' + match.id + '"]');
-      const playedInput = $('[data-played="' + match.id + '"]');
-      if (homeInput && awayInput && playedInput) {
-        match.homeScore = homeInput.value === "" ? "" : Math.max(0,Math.floor(Number(homeInput.value)) || 0);
-        match.awayScore = awayInput.value === "" ? "" : Math.max(0,Math.floor(Number(awayInput.value)) || 0);
-        match.played = playedInput.checked && homeInput.value !== "" && awayInput.value !== "";
-      }
-    });
-    const qualified = qualifiedTeams();
-    const final = finalMatch();
-    if (qualified.length === 2) { final.home = qualified[0].id; final.away = qualified[1].id; }
-    else { final.home = null; final.away = null; final.played = false; final.homeScore = ""; final.awayScore = ""; }
-    persist();
-    notify("Resultados guardados");
-    adminView("scores");
+        '<div class="score-actions"><button class="secondary-btn" type="button" data-save-match="' + match.id + '" ' + (isFinal && !homeId ? "disabled" : "") + '>Guardar marcador</button>' +
+        '<button class="' + (match.played ? "secondary-btn" : "primary-btn") + '" type="button" data-finish-match="' + match.id + '" ' + (isFinal && !homeId ? "disabled" : "") + '>' + (match.played ? "↺ Reabrir partido" : "Terminar partido") + '</button></div></article>';
+    }).join("") + '<button class="primary-btn save-wide" id="save-scores" type="button">Guardar todos los marcadores</button>';
+  /* Cada tarjeta tiene sus botones; guardan todos los marcadores para no perder cambios de otras tarjetas. */
+  document.querySelectorAll("[data-save-match]").forEach(button => button.addEventListener("click",() => saveScores("Marcador guardado")));
+  document.querySelectorAll("[data-finish-match]").forEach(button => button.addEventListener("click",() => {
+    const id = button.dataset.finishMatch;
+    const match = state.matches.find(item => item.id === id);
+    if (match.played) { saveScores("Partido reabierto",id,false); return; }
+    if ($('[data-score-home="' + id + '"]').value === "" || $('[data-score-away="' + id + '"]').value === "") {
+      notify("Ingresa el marcador de ambos equipos");
+      return;
+    }
+    saveScores("Partido terminado",id,true);
+  }));
+  $("#save-scores").addEventListener("click",() => saveScores("Resultados guardados"));
+}
+function saveScores(message,changedId = null,finished = false) {
+  state.matches.forEach(match => {
+    const homeInput = $('[data-score-home="' + match.id + '"]');
+    const awayInput = $('[data-score-away="' + match.id + '"]');
+    if (homeInput && awayInput) {
+      const played = match.id === changedId ? finished : match.played;
+      match.homeScore = homeInput.value === "" ? "" : Math.max(0,Math.floor(Number(homeInput.value)) || 0);
+      match.awayScore = awayInput.value === "" ? "" : Math.max(0,Math.floor(Number(awayInput.value)) || 0);
+      match.played = played && homeInput.value !== "" && awayInput.value !== "";
+    }
   });
+  const qualified = qualifiedTeams();
+  const final = finalMatch();
+  if (qualified.length === 2) { final.home = qualified[0].id; final.away = qualified[1].id; }
+  else { final.home = null; final.away = null; final.played = false; final.homeScore = ""; final.awayScore = ""; }
+  persist();
+  notify(message);
+  adminView("scores");
 }
 function adminView(type) {
   if (type === "scores") adminViewScores();
@@ -448,6 +474,21 @@ $("#login-form").addEventListener("submit",async event => {
     button.textContent = "Ingresar";
   }
 });
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll("[data-theme-toggle]").forEach(button => {
+    button.textContent = theme === "dark" ? "☀️" : "🌙";
+    button.title = theme === "dark" ? "Tema claro" : "Tema oscuro";
+  });
+  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#0a1410" : "#ffffff";
+}
+document.addEventListener("click",event => {
+  if (!event.target.closest("[data-theme-toggle]")) return;
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("pichanga-theme",theme);
+  applyTheme(theme);
+});
+applyTheme(document.documentElement.dataset.theme || "light");
 render();
 setInterval(tickLive,1000);
 initCloud();
