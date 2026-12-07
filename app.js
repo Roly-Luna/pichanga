@@ -1,228 +1,453 @@
-/* PICHANGA - aplicación del torneo */
-const CONFIG=window.PICHANGA_CONFIG||{};
-window.addEventListener('error',event=>{const detail=(event.message||'Error desconocido')+' (línea '+(event.lineno||'?')+')';const label=document.getElementById('connection-label');if(label)label.textContent='Error JS: '+detail;const toast=document.getElementById('toast');if(toast){toast.textContent=detail;toast.classList.add('show')}console.error('PICHANGA runtime error:',event.error||event.message,'at',event.filename,event.lineno,event.colno)});
-window.addEventListener('unhandledrejection',event=>{const label=document.getElementById('connection-label');if(label)label.textContent='Error de conexión';console.error(event.reason)});
-const hasCloud=Boolean(CONFIG.supabaseUrl&&CONFIG.supabaseAnonKey&&!CONFIG.supabaseUrl.includes('TU_'));
-const STORAGE='pichanga-tournament-v1';
-const $=s=>document.querySelector(s);
-const initials=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
-const seed=()=>({teams:[],matches:[]});
-function normalizeState(value){
- const sourceTeams=Array.isArray(value?.teams)?value.teams:[];
- const teams=sourceTeams.filter(item=>{
-  const name=String(item?.name||'').trim();
-  const placeholder=/^equipo\\s+[abc123]$/i.test(name);
-  return !(placeholder&&!(item?.players||[]).length&&!item?.logo);
- }).map((item,index)=>({
-  id:String(item?.id??'team-'+(index+1)),
-  name:String(item?.name??''),
-  logo:typeof item?.logo==='string'?item.logo:'',
-  players:Array.isArray(item?.players)?item.players.map(player=>String(player)):[]
- }));
- const validIds=new Set(teams.map(item=>item.id));
- const sourceMatches=Array.isArray(value?.matches)?value.matches:[];
- const matches=teams.length>=2?sourceMatches.filter(item=>validIds.has(String(item?.home))&&validIds.has(String(item?.away))).map((item,index)=>({
-  ...item,
-  id:String(item?.id??'match-'+(index+1)),
-  round:String(item?.round??'Partido '+(index+1)),
-  home:String(item.home),
-  away:String(item.away),
-  played:Boolean(item?.played),
-  homeScore:Number.isFinite(Number(item?.homeScore))?Math.max(0,Number(item.homeScore)):0,
-  awayScore:Number.isFinite(Number(item?.awayScore))?Math.max(0,Number(item.awayScore)):0,
-  events:Array.isArray(item?.events)?item.events.filter(event=>event&&typeof event==='object'):[]
- })):[];
- return {teams,matches};
-}
-let state=load(),supabaseClient=null,channel=null,isAdmin=false,session=null;
-function load(){try{return normalizeState(JSON.parse(localStorage.getItem(STORAGE)))}catch(error){console.warn('Estado local inválido, se inicia un torneo limpio:',error);return seed()}}
-function persist(){state=normalizeState(state);localStorage.setItem(STORAGE,JSON.stringify(state));render();if(supabaseClient&&isAdmin)saveCloud()}
-function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-function team(id){return state.teams.find(t=>t.id===id)||{name:'Por definir',logo:''}}
-function crest(t,cls='crest'){return t.logo?'<span class="'+cls+'"><img alt="Escudo '+esc(t.name)+'" src="'+t.logo+'"></span>':'<span class="'+cls+'">'+esc(initials(t.name))+'</span>'}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function standings(){const rows=state.teams.map(t=>({id:t.id,name:t.name,logo:t.logo,PJ:0,PG:0,PE:0,PP:0,GF:0,GC:0,PTS:0}));state.matches.filter(m=>m.played&&m.id!=='final').forEach(m=>{const h=rows.find(x=>x.id===m.home),a=rows.find(x=>x.id===m.away);if(!h||!a)return;h.PJ++;a.PJ++;h.GF+=+m.homeScore;h.GC+=+m.awayScore;a.GF+=+m.awayScore;a.GC+=+m.homeScore;if(+m.homeScore>+m.awayScore){h.PG++;a.PP++;h.PTS+=3}else if(+m.homeScore<+m.awayScore){a.PG++;h.PP++;a.PTS+=3}else{h.PE++;a.PE++;h.PTS++;a.PTS++}});return rows.map(r=>({...r,DG:r.GF-r.GC})).sort((a,b)=>b.PTS-a.PTS||b.DG-a.DG||b.GF-a.GF)}
-function scorers(){const list=[];state.matches.filter(m=>m.played).forEach(m=>(m.events||[]).forEach(e=>{if(e.player&&e.teamId)list.push({player:e.player,team:team(e.teamId).name,teamId:e.teamId})}));const map={};list.forEach(x=>{const k=x.teamId+'|'+x.player;map[k]=map[k]||{...x,goals:0};map[k].goals++});return Object.values(map).sort((a,b)=>b.goals-a.goals||a.player.localeCompare(b.player))}
-const MAP_URL='https://maps.app.goo.gl/4njX5PUoU2cSb4GV7';
-function calendarUrl(m){if(!m.date)return '';const d=m.date.replaceAll('-','');const details='Partido del torneo PICHANGA. Horario: 7:00 p. m. a 9:00 p. m.\\nLugar: La 10\\nUbicación: '+MAP_URL;return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('PICHANGA - '+m.round)+'&dates='+d+'T190000/'+d+'T210000&ctz=America%2FLima&details='+encodeURIComponent(details)+'&location='+encodeURIComponent('La 10 - '+MAP_URL);}
-function calendarActions(m){if(!m.date)return '<span class="schedule-pending">Fecha por confirmar para activar el recordatorio</span>';return '<div class="calendar-actions"><a class="calendar-link" href="'+calendarUrl(m)+'" target="_blank" rel="noopener">Añadir a Google Calendar</a><button class="calendar-link calendar-download" type="button" data-ics="'+m.id+'">Descargar .ics con alarma</button></div>';}
-function matchCard(m){const h=team(m.home),a=team(m.away);const dateLabel=m.date?new Date(m.date+'T12:00:00').toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric'}):'Fecha por confirmar';return '<article class="match-card"><div class="match-top"><span>'+esc(m.round)+'</span><span class="status '+(m.played?'done':'')+'">'+(m.played?'FINALIZADO':'PROGRAMADO')+'</span></div><div class="match-teams"><div class="match-team">'+crest(h)+'<span>'+esc(h.name)+'</span></div><div class="score">'+(m.played?m.homeScore+' <small>–</small> '+m.awayScore:'VS')+'</div><div class="match-team">'+crest(a)+'<span>'+esc(a.name)+'</span></div></div><div class="match-date">'+dateLabel+' · 7:00 p. m. – 9:00 p. m.</div><div class="match-location"><a href="'+MAP_URL+'" target="_blank" rel="noopener">La 10 · Ver ubicación</a></div>'+calendarActions(m)+'</article>';}
-function tableHTML(rows){if(!rows.length)return '<div class="empty">Todavía no hay equipos registrados.</div>';return '<div class="table-wrap"><table><thead><tr><th>Pos.</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>PTS</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i<2?'qualified':'')+'"><td><span class="rank">'+(i+1)+'</span></td><td><span class="team-name"><span class="mini-crest">'+esc(initials(r.name))+'</span>'+esc(r.name)+'</span></td>'+['PJ','PG','PE','PP','GF','GC','DG','PTS'].map(k=>'<td><b>'+(r[k]??0)+'</b></td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
-function scorerHTML(rows,limit){if(!rows.length)return '<div class="empty">Todavía no hay goles registrados.</div>';return rows.slice(0,limit||99).map((r,i)=>'<div class="scorer-row"><span class="scorer-avatar">'+(i+1)+'</span><span class="scorer-info"><strong>'+esc(r.player)+'</strong><small>'+esc(r.team)+'</small></span><b class="goals">'+r.goals+' ⚽</b></div>').join('')}
-function render(){const played=state.matches.filter(m=>m.played).length;const meta=document.querySelector('.hero-meta');if(meta)meta.innerHTML='<span>⚽ '+state.teams.length+' equipos</span><span>🏆 Todos contra todos + final</span>';$('#connection-label').textContent=hasCloud?(supabaseClient?'En vivo':'Conectando'):'Vista local';$('#match-progress').textContent=played+' de 7 partidos jugados';$('#featured-matches').innerHTML=state.matches.length?state.matches.slice(0,3).map(matchCard).join(''):'<div class="empty">Los partidos aparecerán cuando el organizador registre los equipos.</div>';$('#all-matches').innerHTML=state.matches.length?state.matches.map(matchCard).join(''):'<div class="empty">Calendario pendiente de registro de equipos.</div>';const rows=standings();$('#mini-standings').innerHTML=tableHTML(rows);$('#standings-table').innerHTML=tableHTML(rows);$('#mini-scorers').innerHTML=scorerHTML(scorers(),4);$('#scorers-table').innerHTML=scorerHTML(scorers());$('#team-list').innerHTML=state.teams.length?state.teams.map(t=>'<article class="team-card"><div class="team-head">'+crest(t,'team-logo')+'<div><h3>'+esc(t.name)+'</h3><small>'+(t.players||[]).length+' jugadores</small></div></div><ul class="player-list">'+(t.players||[]).map((p,i)=>'<li><span>'+esc(p)+'</span><small>#'+(i+1)+'</small></li>').join('')+'</ul>'+((t.players||[]).length?'':'<p class="muted">Plantilla pendiente de registrar.</p>')+'</article>').join(''):'<div class="empty">Los equipos y sus plantillas se publicarán cuando el organizador los registre.</div>';$('#updated-at').textContent='Actualizado '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}
-function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='view-'+name))}
-window.switchTab=switchTab;
-document.addEventListener('click',e=>{const tab=e.target.closest('[data-tab]');if(tab)switchTab(tab.dataset.tab);const go=e.target.closest('[data-go]');if(go)switchTab(go.dataset.go)});
-function openAdmin(){
- if(isAdmin){showAdminDashboard();return}
- $('#admin-modal').classList.remove('hidden');
- $('#login-panel').classList.remove('hidden');
- $('#login-error').textContent='';
- $('#password').value='';
-}
-window.openPichangaAdmin=openAdmin;
-const adminOpenButton=document.getElementById('admin-open');
-if(adminOpenButton)adminOpenButton.addEventListener('click',openAdmin);
-$('#admin-close').addEventListener('click',()=>$('#admin-modal').classList.add('hidden'));
-$('#admin-modal').addEventListener('click',e=>{if(e.target.id==='admin-modal')$('#admin-modal').classList.add('hidden')});
-async function initCloud(){if(!hasCloud){$('#connection-label').textContent='Vista local';return}try{supabaseClient=window.supabase.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey);const {data:authData}=await supabaseClient.auth.getSession();const currentUser=authData?.session?.user;if(currentUser&&(currentUser.email||'').toLowerCase()===(CONFIG.adminEmail||'').toLowerCase()){session=authData.session;isAdmin=true;}const {data,error}=await supabaseClient.from('tournament_state').select('data').eq('id',1).single();if(error)throw error;if(data?.data){state=normalizeState(data.data);localStorage.setItem(STORAGE,JSON.stringify(state));render()}channel=supabaseClient.channel('pichanga-live').on('postgres_changes',{event:'UPDATE',schema:'public',table:'tournament_state',filter:'id=eq.1'},payload=>{if(!isAdmin){state=payload.new.data;localStorage.setItem(STORAGE,JSON.stringify(state));render()}}).subscribe(s=>{$('#connection-label').textContent=s==='SUBSCRIBED'?'En vivo':'Conectando'});$('#connection-label').textContent='En vivo';if(isAdmin)showAdminDashboard()}catch(err){console.error(err);$('#connection-label').textContent='Sin conexión en vivo';notify('No se pudo conectar con la base de datos')}}
-async function saveCloud(){if(!supabaseClient)return;const {error}=await supabaseClient.from('tournament_state').update({data:state,updated_at:new Date().toISOString()}).eq('id',1);if(error)notify('No se pudo guardar en la nube: '+error.message)}
-function showAdminDashboard(){
- $('#admin-modal').classList.add('hidden');
- $('#public-header').classList.add('hidden');
- $('#public-site').classList.add('hidden');
- $('#admin-dashboard').classList.remove('hidden');
- adminView('teams');
-}
-function showPublicTournament(){
- $('#admin-dashboard').classList.add('hidden');
- $('#public-header').classList.remove('hidden');
- $('#public-site').classList.remove('hidden');
-}
-$('#login-form').addEventListener('submit',async e=>{
- e.preventDefault();
- const email=(CONFIG.adminEmail||'pichanga.admin@pichanga.local').trim().toLowerCase(),password=$('#password').value;
- const submit=$('#login-submit');submit.disabled=true;submit.textContent='Verificando...';
- $('#login-error').textContent='';
- if(!supabaseClient){$('#login-error').textContent='No hay conexión con Supabase. Revisa config.js y vuelve a cargar.';submit.disabled=false;submit.textContent='Ingresar al panel';return}
- try{
-  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-  if(error){
-   const message=error.message||'Error de autenticación';
-   $('#login-error').textContent=/invalid login credentials/i.test(message)?'Usuario interno o contraseña incorrectos. Verifica que hayas creado pichanga.admin@pichanga.local en Supabase → Authentication → Users y que tenga la contraseña correcta.':message;
-   return;
-  }
-  if((data.user?.email||'').toLowerCase()!==email){
-   await supabaseClient.auth.signOut();
-   $('#login-error').textContent='Esta cuenta no tiene permisos de organización.';
-   return;
-  }
-  session=data.session;isAdmin=true;showAdminDashboard();notify('Sesión iniciada');
- }catch(err){
-  $('#login-error').textContent='No se pudo conectar con Supabase: '+(err.message||'inténtalo nuevamente');
- }finally{
-  submit.disabled=false;submit.textContent='Ingresar al panel';
- }
+/* PICHANGA - torneo de futbol 7 */
+const CONFIG = window.PICHANGA_CONFIG || {};
+const STORAGE = "pichanga-tournament-v2";
+const $ = selector => document.querySelector(selector);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const initials = value => (value || "?").trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase();
+const fixtures = [
+  ["m1","Partido 1","A","B"],
+  ["m2","Partido 2","C","D"],
+  ["m3","Partido 3","A","C"],
+  ["m4","Partido 4","B","D"],
+  ["m5","Partido 5","A","D"],
+  ["m6","Partido 6","B","C"],
+  ["final","Gran final",null,null]
+];
+/* Horario: 12 de diciembre de 2026, Cancha La 10. Partidos de 14 min + 2 min de descanso;
+   tras el partido 6, 5 min de descanso y gran final de 15 min. Hora local del dispositivo. */
+const EVENT = {year:2026,month:11,day:12,venue:"Cancha La 10",map:"https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9"};
+const KICKOFF = 19 * 60, GAME = 14, REST = 2, FINAL_REST = 5, FINAL_GAME = 15;
+const SLOTS = {};
+fixtures.forEach(([id],index) => {
+  const start = id === "final" ? KICKOFF + 5 * (GAME + REST) + GAME + FINAL_REST : KICKOFF + index * (GAME + REST);
+  SLOTS[id] = {start,end:start + (id === "final" ? FINAL_GAME : GAME)};
 });
-$('#logout').addEventListener('click',async()=>{
- if(supabaseClient)await supabaseClient.auth.signOut();
- isAdmin=false;session=null;$('#admin-editor').innerHTML='';
- showPublicTournament();notify('Sesión cerrada');
+/* Para probar el panel en vivo: agrega ?hora=19:20 a la URL (simula esa hora el día del torneo). */
+const simulated = new URLSearchParams(location.search).get("hora");
+const clockOffset = /^\d{1,2}:\d{2}$/.test(simulated || "")
+  ? new Date(EVENT.year,EVENT.month,EVENT.day,...simulated.split(":").map(Number)) - Date.now() : 0;
+const now = () => new Date(Date.now() + clockOffset);
+const slotDate = (id,edge) => new Date(EVENT.year,EVENT.month,EVENT.day,0,SLOTS[id][edge]);
+const clock = minutes => {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return (h % 12 || 12) + ":" + String(m).padStart(2,"0") + (h < 12 ? " AM" : " PM");
+};
+const slotLabel = id => clock(SLOTS[id].start) + " – " + clock(SLOTS[id].end);
+const pad = value => String(value).padStart(2,"0");
+function countdown(ms) {
+  const total = Math.max(0,Math.ceil(ms / 1000));
+  const d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+  if (d) return d + (d === 1 ? " día " : " días ") + pad(h) + ":" + pad(m) + ":" + pad(s);
+  return (h ? pad(h) + ":" : "") + pad(m) + ":" + pad(s);
+}
+const seed = () => ({
+  version: 2,
+  teams: ["A","B","C","D"].map(id => ({id,name:"",logo:""})),
+  matches: fixtures.map(([id,round,home,away]) => ({id,round,home,away,homeScore:"",awayScore:"",played:false}))
 });
-$('#back-to-public').addEventListener('click',showPublicTournament);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-admin]');if(b&&isAdmin){document.querySelectorAll('.admin-nav [data-admin]').forEach(x=>x.classList.toggle('active',x===b));adminView(b.dataset.admin)}});
+function normalizeState(value) {
+  if (!value || value.version !== 2) return seed();
+  const base = seed();
+  base.teams = base.teams.map(team => {
+    const saved = value.teams?.find(item => item.id === team.id) || {};
+    return {id:team.id,name:String(saved.name || ""),logo:typeof saved.logo === "string" ? saved.logo : ""};
+  });
+  base.matches = base.matches.map(match => {
+    const saved = value.matches?.find(item => item.id === match.id) || {};
+    return {...match,homeScore:saved.homeScore ?? "",awayScore:saved.awayScore ?? "",played:Boolean(saved.played)};
+  });
+  return base;
+}
+function loadState() {
+  try { return normalizeState(JSON.parse(localStorage.getItem(STORAGE))); }
+  catch { return seed(); }
+}
+let state = loadState();
+let supabaseClient = null;
+let isAdmin = false;
 
-function makeFixtures(teams){
- if(!Array.isArray(teams)||teams.length<2)return [];
- const pairs=[];
- if(teams.length===3){
-  for(let round=0;round<2;round++)for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++){
-   const home=round===0?teams[i]:teams[j],away=round===0?teams[j]:teams[i];
-   pairs.push({id:'m'+(pairs.length+1),round:'Jornada '+(pairs.length+1),home:home.id,away:away.id,played:false,homeScore:0,awayScore:0,events:[]});
-  }
- }else{
-  for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++){
-   pairs.push({id:'m'+(pairs.length+1),round:'Jornada '+(pairs.length+1),home:teams[i].id,away:teams[j].id,played:false,homeScore:0,awayScore:0,events:[]});
-  }
- }
- const qualified=teams.slice(0,2);
- pairs.push({id:'final',round:'Gran final',home:qualified[0].id,away:qualified[1].id,played:false,homeScore:0,awayScore:0,events:[]});
- return pairs;
+function team(id) {
+  const item = state.teams.find(entry => entry.id === id);
+  return item || {id:"?",name:"Por definir",logo:""};
 }
-function adminView(type){
- const el=$('#admin-editor');
- if(type==='reset'){
-  if(confirm('¿Borrar todos los equipos, partidos y resultados para empezar desde cero?')){
-   state=seed();persist();adminView('teams');notify('Torneo limpio. Ya puedes registrar los equipos');
-  }
-  return;
- }
- if(type==='teams'){
-  const cards=state.teams.map((t,i)=>'<article class="editor-row team-editor-card"><div class="team-editor-head"><div><span class="team-index">0'+(i+1)+'</span><strong>Equipo '+(i+1)+'</strong></div>'+(state.teams.length>1?'<button type="button" class="text-btn danger" data-remove-team="'+t.id+'">Eliminar</button>':'')+'</div><div class="admin-field-grid"><label class="admin-field">Nombre del equipo<input data-team-name="'+t.id+'" value="'+esc(t.name)+'" maxlength="35" placeholder="Ej. Los Galácticos"></label><label class="admin-field">Escudo del equipo<input class="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-team-file="'+t.id+'"><small>PNG, JPG, WEBP o SVG · máximo 500 KB</small></label></div><label class="admin-field">O pega una URL de imagen<input data-team-logo="'+t.id+'" value="'+(t.logo.startsWith('data:')?'':esc(t.logo))+'" placeholder="https://..."></label><div class="team-editor-bottom"><div class="team-logo-preview">'+crest(t,'team-logo')+'<span>Vista previa del escudo</span></div><label class="admin-field players-field">Plantilla <span class="field-hint">Registra entre 7 y 8 jugadores, uno por línea</span><textarea data-team-players="'+t.id+'" rows="7" placeholder="Nombre del jugador 1&#10;Nombre del jugador 2&#10;Nombre del jugador 3">'+esc((t.players||[]).join('\n'))+'</textarea><small class="player-counter"><b data-player-count="'+t.id+'">'+(t.players||[]).length+'</b> de 8 jugadores</small></label></div></article>').join('');
-  const empty=state.teams.length?'':'<div class="admin-empty"><div class="admin-empty-icon">⚽</div><h3>Tu torneo empieza aquí</h3><p>Aún no has registrado equipos. Añade los participantes reales y sus plantillas para generar el calendario.</p><button type="button" class="btn btn-primary" id="add-first-team">+ Registrar primer equipo</button></div>';
-  el.innerHTML='<div class="admin-section-title"><div><h3>Equipos participantes</h3><p class="muted">Registra los nombres, escudos y jugadores de cada equipo</p></div><span class="admin-count">'+state.teams.length+'/4 equipos</span></div>'+empty+cards+'<div class="admin-team-actions">'+(state.teams.length<4?'<button type="button" class="btn btn-outline" id="add-team">+ Agregar equipo</button>':'<span class="muted">Máximo de 4 equipos alcanzado</span>')+(state.teams.length>=2?'<button type="button" class="btn btn-primary" id="save-teams">Guardar equipos y generar calendario</button>':'')+'</div><p class="muted admin-hint">Para generar el calendario necesitas al menos 2 equipos. Cada plantilla debe tener entre 7 y 8 jugadores. Con 3 equipos se generan 6 jornadas y una final.</p>';
-  state.teams.forEach(t=>{
-   const input=document.querySelector('[data-team-file="'+t.id+'"]');
-   if(input)input.addEventListener('change',e=>{
-    const file=e.target.files[0];if(!file)return;
-    if(file.size>500*1024){notify('La imagen supera los 500 KB');e.target.value='';return}
-    const reader=new FileReader();reader.onload=()=>{t.logo=reader.result;const preview=e.target.closest('.editor-row').querySelector('.team-logo-preview');preview.innerHTML=crest(t,'team-logo')+'<span>Escudo cargado</span>'};reader.readAsDataURL(file);
-   });
-   const players=document.querySelector('[data-team-players="'+t.id+'"]');
-   if(players)players.addEventListener('input',()=>{
-    const n=players.value.split('\n').map(x=>x.trim()).filter(Boolean).length;
-    const count=document.querySelector('[data-player-count="'+t.id+'"]');if(count)count.textContent=n;
-    count?.parentElement?.classList.toggle('invalid-count',n>8||n<7);
-   });
+function teamName(id) {
+  const item = team(id);
+  return item.name.trim() || "Equipo " + item.id;
+}
+function logoHTML(item, className = "team-logo") {
+  return item.logo
+    ? '<span class="' + className + '"><img src="' + esc(item.logo) + '" alt="Escudo de ' + esc(teamName(item.id)) + '"></span>'
+    : '<span class="' + className + ' logo-placeholder">' + esc(initials(teamName(item.id))) + '</span>';
+}
+function groupMatches() {
+  return state.matches.filter(match => match.id !== "final");
+}
+function standings() {
+  const rows = state.teams.map(item => ({id:item.id,name:teamName(item.id),logo:item.logo,pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0}));
+  groupMatches().filter(match => match.played).forEach(match => {
+    const home = rows.find(row => row.id === match.home);
+    const away = rows.find(row => row.id === match.away);
+    if (!home || !away) return;
+    const hs = Number(match.homeScore) || 0;
+    const as = Number(match.awayScore) || 0;
+    home.pj++; away.pj++;
+    home.gf += hs; home.gc += as;
+    away.gf += as; away.gc += hs;
+    if (hs > as) { home.pg++; away.pp++; home.pts += 3; }
+    else if (hs < as) { away.pg++; home.pp++; away.pts += 3; }
+    else { home.pe++; away.pe++; home.pts++; away.pts++; }
   });
-  const addTeam=()=>{
-   if(state.teams.length>=4)return;
-   state.teams=state.teams.map(t=>{
-    const name=$('[data-team-name="'+t.id+'"]')?.value.trim()??t.name;
-    const players=$('[data-team-players="'+t.id+'"]')?.value.split('\n').map(x=>x.trim()).filter(Boolean)??t.players;
-    const logoUrl=$('[data-team-logo="'+t.id+'"]')?.value.trim();
-    return {...t,name,players,logo:logoUrl||t.logo};
-   });
-   state.teams.push({id:'team-'+Date.now(),name:'',logo:'',players:[]});
-   adminView('teams');
-  };
-  const add=$('#add-team');if(add)add.onclick=addTeam;
-  const first=$('#add-first-team');if(first)first.onclick=addTeam;
-  document.querySelectorAll('[data-remove-team]').forEach(btn=>btn.onclick=()=>{
-   if(!confirm('¿Eliminar este equipo? Se reiniciará el calendario y se borrarán los resultados actuales.'))return;
-   state.teams=state.teams.filter(t=>t.id!==btn.dataset.removeTeam);state.matches=makeFixtures(state.teams);persist();adminView('teams');
-  });
-  const save=$('#save-teams');
-  if(save)save.onclick=()=>{
-   const updated=state.teams.map(t=>{
-    const name=$('[data-team-name="'+t.id+'"]').value.trim();
-    const players=$('[data-team-players="'+t.id+'"]').value.split('\n').map(x=>x.trim()).filter(Boolean);
-    const logoInput=$('[data-team-logo="'+t.id+'"]').value.trim();
-    if(!name||players.length<7||players.length>8) return null;
-    return {...t,name,players,logo:logoInput||t.logo};
-   });
-   if(updated.some(x=>!x)){notify('Completa el nombre y registra entre 7 y 8 jugadores por equipo');return}
-   const changed=updated.length!==state.teams.length||updated.some((t,i)=>t.id!==state.teams[i].id);
-   state.teams=updated;
-   if(changed||!state.matches.length)state.matches=makeFixtures(state.teams);
-   persist();notify('Equipos guardados correctamente');adminView('teams');
-  };
-  return;
- }
- if(type==='matches'){
-  if(state.matches.length===0){el.innerHTML='<div class="admin-empty"><div class="admin-empty-icon">📋</div><h3>Primero registra los equipos</h3><p>Cuando tengas al menos dos equipos y sus plantillas, aquí aparecerá el calendario para asignar fechas y resultados.</p><button type="button" class="btn btn-primary" data-admin="teams">Ir a equipos y jugadores</button></div>';return}
-  el.innerHTML='<div class="admin-section-title"><div><h3>Partidos y resultados</h3><p class="muted">Asigna la fecha, registra el marcador y los goleadores</p></div><span class="admin-count">'+state.matches.length+' partidos</span></div>'+state.matches.map(m=>'<article class="editor-row match-editor-card"><div class="team-editor-head"><strong>'+esc(m.round)+'</strong><span class="match-editor-versus">'+esc(team(m.home).name)+' <b>VS</b> '+esc(team(m.away).name)+'</span></div><label class="admin-field">Fecha del partido<input type="date" data-date="'+m.id+'" value="'+(m.date||'')+'"></label><p class="match-fixed-info">19:00–21:00 · La 10 · <a href="'+MAP_URL+'" target="_blank" rel="noopener">Ver ubicación</a></p><div class="admin-field-grid score-fields"><label class="admin-field">Goles '+esc(team(m.home).name)+'<input type="number" min="0" max="99" data-home="'+m.id+'" value="'+m.homeScore+'"></label><label class="admin-field">Goles '+esc(team(m.away).name)+'<input type="number" min="0" max="99" data-away="'+m.id+'" value="'+m.awayScore+'"></label></div><label class="check-field"><input type="checkbox" data-played="'+m.id+'" '+(m.played?'checked':'')+'> Marcar partido como finalizado</label><label class="admin-field">Goleadores <span class="field-hint">Una línea por gol, formato: Nombre del equipo | Jugador</span><textarea rows="3" data-events="'+m.id+'">'+(m.events||[]).map(x=>team(x.teamId).name+' | '+x.player).join('\n')+'</textarea></label></article>').join('')+'<button class="btn btn-primary full" id="save-results" type="button">Guardar todos los resultados</button>';
-  $('#save-results').onclick=()=>{
-   state.matches.forEach(m=>{
-    m.homeScore=Math.max(0,+$('[data-home="'+m.id+'"]').value||0);m.awayScore=Math.max(0,+$('[data-away="'+m.id+'"]').value||0);
-    m.date=$('[data-date="'+m.id+'"]').value;m.startTime='19:00';m.endTime='21:00';m.location='La 10';m.played=$('[data-played="'+m.id+'"]').checked;
-    m.events=$('[data-events="'+m.id+'"]').value.split('\n').map(line=>{const [tn,...pn]=line.split('|');const t=state.teams.find(x=>x.name.trim().toLowerCase()===tn.trim().toLowerCase());return t&&pn.join('|').trim()?{teamId:t.id,player:pn.join('|').trim()}:null}).filter(Boolean);
-   });
-   const finalMatch=state.matches.find(x=>x.id==='final'),qualified=standings().slice(0,2);
-   if(finalMatch&&qualified.length===2){finalMatch.home=qualified[0].id;finalMatch.away=qualified[1].id}
-   persist();notify('Resultados y goleadores guardados');
-  };
-  return;
- }
- el.innerHTML='<div class="admin-empty"><h3>¿Reiniciar el torneo?</h3><p>Esto elimina los equipos, las plantillas y los marcadores guardados. Esta acción no se puede deshacer.</p><button class="btn btn-danger" id="confirm-reset" type="button">Borrar y empezar de nuevo</button></div>';
- $('#confirm-reset').onclick=()=>{if(confirm('¿Seguro? Se eliminarán los datos actuales del torneo.')){state=seed();persist();adminView('teams');notify('Torneo reiniciado')}};
+  return rows.map(row => ({...row,dg:row.gf-row.gc}))
+    .sort((a,b) => b.pts-a.pts || b.dg-a.dg || b.gf-a.gf || a.id.localeCompare(b.id));
 }
-function downloadCalendar(matchId){
- const m=state.matches.find(x=>x.id===matchId);if(!m||!m.date){notify('Primero asigna la fecha del partido desde Administración');return}
- const d=m.date.replaceAll('-','');
- const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}/,'');
- const escIcs=s=>String(s).replace(/\\\\/g,'\\\\\\\\').replace(/,/g,'\\\\,').replace(/;/g,'\\\\;').replace(/\\n/g,'\\\\n');
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PICHANGA//Torneo//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+m.id+'-'+d+'@pichanga','DTSTAMP:'+stamp,'DTSTART;TZID=America/Lima:'+d+'T190000','DTEND;TZID=America/Lima:'+d+'T210000','SUMMARY:'+escIcs('PICHANGA - '+m.round),'LOCATION:'+escIcs('La 10'),'DESCRIPTION:'+escIcs('Partido PICHANGA\\nUbicación: '+MAP_URL),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Tu partido de PICHANGA empieza en 30 minutos','END:VALARM','END:VEVENT','END:VCALENDAR'];
- const blob=new Blob([lines.join('\\r\\n')],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='pichanga-'+m.id+'.ics';link.click();URL.revokeObjectURL(url);notify('Recordatorio descargado. Ábrelo para añadirlo a tu calendario');
+function qualifiedTeams() {
+  if (groupMatches().filter(match => match.played).length !== 6) return [];
+  return standings().slice(0,2);
 }
-document.addEventListener('click',e=>{const btn=e.target.closest('[data-ics]');if(btn)downloadCalendar(btn.dataset.ics);});
-window.addEventListener('error',event=>{
- const label=document.getElementById('connection-label');
- const detail=(event.message||'Error desconocido')+' (línea '+(event.lineno||'?')+')';
- if(label)label.textContent='Error JS: '+detail;
- const toast=document.getElementById('toast');
- if(toast){toast.textContent='Error JavaScript: '+detail;toast.classList.add('show')}
- console.error('PICHANGA runtime error:',event.error||event.message,'at',event.filename,event.lineno,event.colno);
+function finalMatch() {
+  return state.matches.find(match => match.id === "final");
+}
+function persist() {
+  localStorage.setItem(STORAGE,JSON.stringify(state));
+  render();
+  if (supabaseClient && isAdmin) saveCloud();
+}
+function notify(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => toast.classList.remove("show"),2400);
+}
+function renderTeams() {
+  $("#team-list").innerHTML = state.teams.map(item =>
+    '<article class="team-card">' + logoHTML(item) +
+    '<div class="team-card-name">' + esc(teamName(item.id)) + '</div>' +
+    '<span class="team-tag">EQUIPO ' + item.id + '</span></article>'
+  ).join("");
+}
+const hasScore = match => match.homeScore !== "" && match.awayScore !== "";
+function matchHTML(match) {
+  const home = team(match.home);
+  const away = team(match.away);
+  const isFinal = match.id === "final";
+  const live = !match.played && liveStatus().match === match;
+  const score = match.played || (live && hasScore(match))
+    ? '<strong class="match-score' + (live ? " live" : "") + '">' + Number(match.homeScore) + '<span>–</span>' + Number(match.awayScore) + '</strong>'
+    : '<strong class="match-score pending">VS</strong>';
+  const rest = match.id === "m6" ? "Luego 5 min de descanso y la gran final" : "Luego 2 min de descanso";
+  return '<article class="match-card ' + (isFinal ? "final-match" : "") + (live ? " is-live" : "") + '">' +
+    '<div class="match-top"><span>' + esc(match.round) + '</span><span class="match-state ' + (match.played ? "played" : live ? "live" : "") + '">' + (match.played ? "FINALIZADO" : live ? "● EN VIVO" : "PENDIENTE") + '</span></div>' +
+    '<div class="match-time">' + slotLabel(match.id) + '</div>' +
+    '<div class="match-versus"><div class="match-side">' + logoHTML(home) + '<b>' + esc(teamName(match.home)) + '</b></div>' +
+    (isFinal ? '<span class="cup-center" aria-label="Copa">🏆</span>' : '<span class="versus">VS</span>') +
+    '<div class="match-side">' + logoHTML(away) + '<b>' + esc(teamName(match.away)) + '</b></div></div>' +
+    score + '<div class="match-duration">14 min de juego <span>·</span> <b>' + rest + '</b></div></article>';
+}
+function renderMatches() {
+  $("#match-list").innerHTML = groupMatches().map(matchHTML).join("");
+}
+function renderStandings() {
+  const rows = standings();
+  $("#standings-table").innerHTML = '<table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>DG</th><th>PTS</th></tr></thead><tbody>' +
+    rows.map((row,index) => '<tr class="' + (index < 2 ? "qualified" : "") + '"><td>' + (index+1) + '</td><td><span class="table-team">' + logoHTML(row,"table-logo") + '<b>' + esc(row.name) + '</b></span></td><td>' + row.pj + '</td><td>' + row.pg + '</td><td>' + row.pe + '</td><td>' + row.pp + '</td><td>' + row.dg + '</td><td><strong>' + row.pts + '</strong></td></tr>').join("") +
+    '</tbody></table>';
+}
+function renderFinal() {
+  const match = finalMatch();
+  const qualified = qualifiedTeams();
+  if (qualified.length === 2) {
+    match.home = qualified[0].id;
+    match.away = qualified[1].id;
+  } else {
+    match.home = null;
+    match.away = null;
+    match.played = false;
+    match.homeScore = "";
+    match.awayScore = "";
+  }
+  const home = match.home ? team(match.home) : {id:"?",name:"Por definir",logo:""};
+  const away = match.away ? team(match.away) : {id:"?",name:"Por definir",logo:""};
+  $("#final-card").innerHTML = '<p class="final-kicker">🏆 POR LA COPA</p><div class="final-versus">' +
+    '<div class="final-team">' + logoHTML(home,"final-logo") + '<strong>' + esc(home.name.trim() || "Por definir") + '</strong></div>' +
+    '<div class="final-middle"><span>🏆</span><b>VS</b></div>' +
+    '<div class="final-team">' + logoHTML(away,"final-logo") + '<strong>' + esc(away.name.trim() || "Por definir") + '</strong></div>' +
+    '</div><div class="final-status">' + (qualified.length === 2 ? (match.played ? "FINALIZADO" : "FINALISTAS CLASIFICADOS") : "SE DEFINIRÁ AL COMPLETAR LOS 6 PARTIDOS") + '</div>' +
+    (match.played ? '<div class="final-result">Resultado: ' + match.homeScore + ' – ' + match.awayScore + '</div>' : '') +
+    '<p class="final-time">' + slotLabel("final") + '</p>' +
+    '<p class="final-duration">15 min de juego · después de 5 min de descanso</p>';
+}
+function liveStatus(t = now()) {
+  const list = state.matches;
+  if (t < slotDate(list[0].id,"start")) return {phase:"before",next:list[0]};
+  for (let index = 0; index < list.length; index++) {
+    const match = list[index];
+    if (t < slotDate(match.id,"start")) return {phase:"break",next:match};
+    if (t < slotDate(match.id,"end")) return {phase:"live",match,next:list[index + 1] || null};
+  }
+  return {phase:"done"};
+}
+function sideName(id) {
+  return id ? teamName(id) : "Por definir";
+}
+function sideLogo(id) {
+  return logoHTML(id ? team(id) : {id:"?",name:"Por definir",logo:""},"live-logo");
+}
+function boardHTML(match,center) {
+  return '<div class="live-board"><div class="live-side">' + sideLogo(match.home) + '<b>' + esc(sideName(match.home)) + '</b></div>' +
+    '<div class="live-center">' + center + '</div>' +
+    '<div class="live-side">' + sideLogo(match.away) + '<b>' + esc(sideName(match.away)) + '</b></div></div>';
+}
+function upNextHTML(match,label) {
+  if (!match) return "";
+  return '<div class="live-next"><span>' + label + '</span><b>' + clock(SLOTS[match.id].start) + '</b> ' + esc(match.round) + ' · ' +
+    esc(sideName(match.home)) + ' vs ' + esc(sideName(match.away)) + '</div>';
+}
+function timelineHTML(status) {
+  return '<ol class="live-timeline">' + state.matches.map(match => {
+    const isLive = status.match === match;
+    const isNext = status.next === match && !isLive;
+    const done = match.played || (!isLive && now() >= slotDate(match.id,"end"));
+    return '<li class="' + (isLive ? "now" : isNext ? "next" : done ? "done" : "") + '"><b>' + clock(SLOTS[match.id].start).replace(" PM","") + '</b><span>' +
+      (match.id === "final" ? "Final 🏆" : match.round.replace("Partido ","P")) + '</span></li>';
+  }).join("") + '</ol>';
+}
+let liveKey = "";
+function renderLive() {
+  const status = liveStatus();
+  const t = now();
+  liveKey = status.phase + (status.match?.id || "") + (status.next?.id || "");
+  let html = "";
+  if (status.phase === "live") {
+    const match = status.match;
+    const start = slotDate(match.id,"start"), end = slotDate(match.id,"end");
+    const minute = Math.min(SLOTS[match.id].end - SLOTS[match.id].start,Math.floor((t - start) / 60000) + 1);
+    const score = hasScore(match) ? Number(match.homeScore) + '<i>–</i>' + Number(match.awayScore) : "VS";
+    html = '<div class="live-head"><span class="live-badge">EN VIVO</span><span>' + esc(match.round) + ' · ' + slotLabel(match.id) + '</span></div>' +
+      boardHTML(match,'<strong class="live-score">' + score + '</strong><span class="live-minute" id="live-minute">' + minute + "'</span>") +
+      '<div class="live-progress"><i id="live-bar" style="width:' + ((t - start) / (end - start) * 100).toFixed(1) + '%"></i></div>' +
+      '<p class="live-remaining">Quedan <b id="live-clock">' + countdown(end - t) + '</b></p>' +
+      upNextHTML(status.next,status.next?.id === "final" ? "Gran final" : "Siguiente");
+  } else if (status.phase === "before" || status.phase === "break") {
+    const match = status.next;
+    const isBefore = status.phase === "before";
+    html = '<div class="live-head"><span class="live-badge ' + (isBefore ? "soon" : "rest") + '">' + (isBefore ? "PRÓXIMAMENTE" : "DESCANSO") + '</span><span>' +
+      esc(match.round) + ' · ' + slotLabel(match.id) + '</span></div>' +
+      boardHTML(match,'<span class="live-label">' + (isBefore ? "Arranca en" : "Empieza en") + '</span><strong class="live-countdown" id="live-clock">' + countdown(slotDate(match.id,"start") - t) + '</strong>') +
+      '<p class="live-remaining">' + (isBefore ? "Sábado 12 de diciembre · 7:00 PM · " + EVENT.venue : (match.id === "final" ? "Prepárense: se viene la gran final 🏆" : "Hidratación · el siguiente equipo a la cancha")) + '</p>';
+  } else {
+    const final = finalMatch();
+    const champion = final.played && final.homeScore !== final.awayScore
+      ? sideName(Number(final.homeScore) > Number(final.awayScore) ? final.home : final.away) : "";
+    html = '<div class="live-head"><span class="live-badge done">FINALIZADO</span><span>Gracias por jugar</span></div>' +
+      '<div class="live-done">' + (champion ? '🏆<strong>' + esc(champion) + '</strong><span>Campeón de PICHANGA</span>' : '🏁<strong>Torneo terminado</strong><span>Revisa resultados y tabla</span>') + '</div>';
+  }
+  $("#live-panel").innerHTML = html + timelineHTML(status);
+}
+function tickLive() {
+  const status = liveStatus();
+  if (status.phase + (status.match?.id || "") + (status.next?.id || "") !== liveKey) { render(); return; }
+  const t = now();
+  const clockEl = $("#live-clock");
+  if (status.phase === "live") {
+    const start = slotDate(status.match.id,"start"), end = slotDate(status.match.id,"end");
+    if (clockEl) clockEl.textContent = countdown(end - t);
+    const bar = $("#live-bar");
+    if (bar) bar.style.width = ((t - start) / (end - start) * 100).toFixed(1) + "%";
+    const minuteEl = $("#live-minute");
+    if (minuteEl) minuteEl.textContent = Math.min(SLOTS[status.match.id].end - SLOTS[status.match.id].start,Math.floor((t - start) / 60000) + 1) + "'";
+  } else if (status.next && clockEl) {
+    clockEl.textContent = countdown(slotDate(status.next.id,"start") - t);
+  }
+}
+function render() {
+  renderTeams();
+  renderStandings();
+  renderFinal();
+  renderMatches();
+  renderLive();
+}
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(button => button.classList.toggle("active",button.dataset.tab === name));
+  document.querySelectorAll(".view").forEach(view => view.classList.toggle("hidden",view.id !== "view-" + name));
+}
+document.addEventListener("click",event => {
+  const tab = event.target.closest("[data-tab]");
+  if (tab) switchTab(tab.dataset.tab);
 });
-window.addEventListener('unhandledrejection',event=>{console.error('PICHANGA async error:',event.reason);const label=$('#connection-label');if(label)label.textContent='Error de conexión'});
-render();initCloud();
+function showAdmin() {
+  $("#admin-modal").classList.add("hidden");
+  $(".container").classList.add("hidden");
+  $(".topbar").classList.add("hidden");
+  $("#admin-dashboard").classList.remove("hidden");
+  adminView("teams");
+}
+function showPublic() {
+  $("#admin-dashboard").classList.add("hidden");
+  $(".container").classList.remove("hidden");
+  $(".topbar").classList.remove("hidden");
+}
+$("#admin-open").addEventListener("click",() => $("#admin-modal").classList.remove("hidden"));
+$("#admin-close").addEventListener("click",() => $("#admin-modal").classList.add("hidden"));
+$("#admin-modal").addEventListener("click",event => {
+  if (event.target.id === "admin-modal") $("#admin-modal").classList.add("hidden");
+});
+$("#back-to-public").addEventListener("click",showPublic);
+$("#logout").addEventListener("click",async () => {
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  isAdmin = false;
+  showPublic();
+});
+document.addEventListener("click",event => {
+  const button = event.target.closest("[data-admin]");
+  if (!button || !isAdmin) return;
+  document.querySelectorAll(".admin-tab").forEach(tab => tab.classList.toggle("active",tab === button));
+  adminView(button.dataset.admin);
+});
+async function initCloud() {
+  if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey || !window.supabase) {
+    $("#connection-label").textContent = "Modo local";
+    return;
+  }
+  try {
+    supabaseClient = window.supabase.createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey);
+    const {data:authData} = await supabaseClient.auth.getSession();
+    const user = authData?.session?.user;
+    if (user && (user.email || "").toLowerCase() === (CONFIG.adminEmail || "").toLowerCase()) isAdmin = true;
+    const {data,error} = await supabaseClient.from("tournament_state").select("data").eq("id",1).single();
+    if (error) throw error;
+    if (data?.data?.version === 2) {
+      state = normalizeState(data.data);
+      localStorage.setItem(STORAGE,JSON.stringify(state));
+    } else {
+      state = seed();
+      if (isAdmin) await saveCloud();
+    }
+    render();
+    supabaseClient.channel("pichanga-live-v2")
+      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"tournament_state",filter:"id=eq.1"},payload => {
+        if (!isAdmin && payload.new?.data?.version === 2) {
+          state = normalizeState(payload.new.data);
+          localStorage.setItem(STORAGE,JSON.stringify(state));
+          render();
+        }
+      }).subscribe(status => {
+        $("#connection-label").textContent = status === "SUBSCRIBED" ? "En vivo" : "Conectando";
+      });
+    $("#connection-label").textContent = "En vivo";
+    if (isAdmin) showAdmin();
+  } catch (error) {
+    console.error("Supabase:",error);
+    $("#connection-label").textContent = "Sin conexión";
+  }
+}
+async function saveCloud() {
+  if (!supabaseClient) return;
+  const {error} = await supabaseClient.from("tournament_state")
+    .update({data:state,updated_at:new Date().toISOString()}).eq("id",1);
+  if (error) notify("No se pudo guardar: " + error.message);
+}
+function adminViewTeams() {
+  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">CONFIGURACIÓN</p><h2>Equipos y escudos</h2><p>Completa los cuatro equipos con su nombre y escudo.</p></div></div>' +
+    '<div class="admin-team-grid">' + state.teams.map(item =>
+      '<article class="admin-team-card"><div class="admin-team-label">EQUIPO ' + item.id + '</div>' +
+      '<label>Nombre del equipo<input type="text" maxlength="40" data-name="' + item.id + '" value="' + esc(item.name) + '" placeholder="Escribe el nombre"></label>' +
+      '<label>Logo del equipo<input type="url" data-logo="' + item.id + '" value="' + (item.logo.startsWith("data:") ? "" : esc(item.logo)) + '" placeholder="Pega el enlace del logo"></label>' +
+      '<label class="upload-label">O subir logo<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-file="' + item.id + '"></label>' +
+      '<div class="admin-preview">' + logoHTML(item,"preview-logo") + '<span>Vista previa</span></div></article>'
+    ).join("") + '</div><button class="primary-btn save-wide" id="save-teams" type="button">Guardar equipos</button>';
+  state.teams.forEach(item => {
+    const input = document.querySelector('[data-file="' + item.id + '"]');
+    input.addEventListener("change",event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 350 * 1024) { notify("El logo debe pesar menos de 350 KB"); event.target.value = ""; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        item.logo = reader.result;
+        const preview = event.target.closest(".admin-team-card").querySelector(".admin-preview");
+        preview.innerHTML = logoHTML(item,"preview-logo") + "<span>Vista previa</span>";
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+  $("#save-teams").addEventListener("click",() => {
+    state.teams.forEach(item => {
+      item.name = $('[data-name="' + item.id + '"]').value.trim();
+      const logo = $('[data-logo="' + item.id + '"]').value.trim();
+      if (logo) item.logo = logo;
+    });
+    persist();
+    notify("Equipos guardados");
+    adminView("teams");
+  });
+}
+function adminViewScores() {
+  const matches = state.matches;
+  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">MARCADOR</p><h2>Actualizar resultados</h2><p>Puedes actualizar el marcador durante el partido y se verá en vivo. Al terminar, marca «Resultado finalizado».</p></div></div>' +
+    matches.map(match => {
+      const isFinal = match.id === "final";
+      const qualified = qualifiedTeams();
+      const homeId = isFinal ? (qualified[0]?.id || "") : match.home;
+      const awayId = isFinal ? (qualified[1]?.id || "") : match.away;
+      const homeLabel = homeId ? teamName(homeId) : "Por definir";
+      const awayLabel = awayId ? teamName(awayId) : "Por definir";
+      return '<article class="score-editor-card ' + (isFinal ? "score-final" : "") + '"><div class="score-editor-heading"><strong>' + esc(match.round) + (isFinal ? ' 🏆' : '') + ' <small>' + slotLabel(match.id) + '</small></strong><span>' + (match.played ? "Finalizado" : "Pendiente") + '</span></div>' +
+        '<div class="score-editor-row"><label><span>' + esc(homeLabel) + '</span><input type="number" min="0" max="99" inputmode="numeric" data-score-home="' + match.id + '" value="' + (match.homeScore ?? "") + '" ' + (isFinal && !homeId ? "disabled" : "") + '></label>' +
+        '<b>:</b><label><span>' + esc(awayLabel) + '</span><input type="number" min="0" max="99" inputmode="numeric" data-score-away="' + match.id + '" value="' + (match.awayScore ?? "") + '" ' + (isFinal && !awayId ? "disabled" : "") + '></label></div>' +
+        '<label class="finished-toggle"><input type="checkbox" data-played="' + match.id + '" ' + (match.played ? "checked" : "") + ' ' + (isFinal && !homeId ? "disabled" : "") + '> Resultado finalizado</label></article>';
+    }).join("") + '<button class="primary-btn save-wide" id="save-scores" type="button">Guardar resultados</button>';
+  $("#save-scores").addEventListener("click",() => {
+    state.matches.forEach(match => {
+      const homeInput = $('[data-score-home="' + match.id + '"]');
+      const awayInput = $('[data-score-away="' + match.id + '"]');
+      const playedInput = $('[data-played="' + match.id + '"]');
+      if (homeInput && awayInput && playedInput) {
+        match.homeScore = homeInput.value === "" ? "" : Math.max(0,Math.floor(Number(homeInput.value)) || 0);
+        match.awayScore = awayInput.value === "" ? "" : Math.max(0,Math.floor(Number(awayInput.value)) || 0);
+        match.played = playedInput.checked && homeInput.value !== "" && awayInput.value !== "";
+      }
+    });
+    const qualified = qualifiedTeams();
+    const final = finalMatch();
+    if (qualified.length === 2) { final.home = qualified[0].id; final.away = qualified[1].id; }
+    else { final.home = null; final.away = null; final.played = false; final.homeScore = ""; final.awayScore = ""; }
+    persist();
+    notify("Resultados guardados");
+    adminView("scores");
+  });
+}
+function adminView(type) {
+  if (type === "scores") adminViewScores();
+  else adminViewTeams();
+}
+$("#login-form").addEventListener("submit",async event => {
+  event.preventDefault();
+  const button = $("#login-submit");
+  button.disabled = true;
+  button.textContent = "Verificando...";
+  $("#login-error").textContent = "";
+  if (!supabaseClient) {
+    $("#login-error").textContent = "No hay conexión con Supabase.";
+    button.disabled = false;
+    button.textContent = "Ingresar";
+    return;
+  }
+  try {
+    const email = (CONFIG.adminEmail || "").trim().toLowerCase();
+    const {data,error} = await supabaseClient.auth.signInWithPassword({email,password:$("#password").value});
+    if (error) throw error;
+    if ((data.user?.email || "").toLowerCase() !== email) throw new Error("Esta cuenta no tiene permisos de organización.");
+    isAdmin = true;
+    showAdmin();
+    notify("Sesión iniciada");
+  } catch (error) {
+    $("#login-error").textContent = /invalid login credentials/i.test(error.message) ? "Contraseña incorrecta." : error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Ingresar";
+  }
+});
+render();
+setInterval(tickLive,1000);
+initCloud();
