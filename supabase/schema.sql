@@ -19,7 +19,7 @@ where id = 1
   and jsonb_array_length(coalesce(data -> 'teams', '[]'::jsonb)) = 3
   and not exists (
     select 1
-    from jsonb_array_elements(coalesce(data -> 'teams', '[]'::jsonb)) as team
+    from jsonb_array_elements(coalesce(data -> 'teams', '[]'::jsonb)) as items(team)
     where coalesce(team ->> 'name', '') not in ('Equipo A', 'Equipo B', 'Equipo C')
        or jsonb_array_length(coalesce(team -> 'players', '[]'::jsonb)) > 0
        or coalesce(team ->> 'logo', '') <> ''
