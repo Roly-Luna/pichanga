@@ -4,14 +4,19 @@ const STORAGE = "pichanga-tournament-v2";
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const initials = value => (value || "?").trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase();
+/* 3 equipos, ida y vuelta. Orden rotativo: nadie juega 3 seguidos y cada equipo descansa
+   exactamente 2 partidos, uno cada 3 (C descansa en P1 y P4, A en P2 y P5, B en P3 y P6).
+   En la vuelta se invierte el local. */
+const TEAM_IDS = ["A","B","C"];
+const FORMAT = "3-equipos-ida-vuelta";
 const fixtures = [
-  ["m1","Partido 1","A","B"],
-  ["m2","Partido 2","C","D"],
-  ["m3","Partido 3","A","C"],
-  ["m4","Partido 4","B","D"],
-  ["m5","Partido 5","A","D"],
-  ["m6","Partido 6","B","C"],
-  ["final","Gran final",null,null]
+  ["m1","Partido 1","A","B","Ida"],
+  ["m2","Partido 2","B","C","Ida"],
+  ["m3","Partido 3","C","A","Ida"],
+  ["m4","Partido 4","B","A","Vuelta"],
+  ["m5","Partido 5","C","B","Vuelta"],
+  ["m6","Partido 6","A","C","Vuelta"],
+  ["final","Gran final",null,null,""]
 ];
 /* Horario: 12 de diciembre de 2026, Cancha La 10. Partidos de 12 min + 2 min de descanso;
    tras el partido 6, 5 min de descanso y gran final de 15 min. Hora local del dispositivo.
@@ -63,9 +68,10 @@ function countdown(ms) {
 }
 const seed = () => ({
   version: 2,
+  format: FORMAT,
   delay: 0,
-  teams: ["A","B","C","D"].map(id => ({id,name:"",logo:""})),
-  matches: fixtures.map(([id,round,home,away]) => ({id,round,home,away,homeScore:"",awayScore:"",homePens:"",awayPens:"",played:false}))
+  teams: TEAM_IDS.map(id => ({id,name:"",logo:""})),
+  matches: fixtures.map(([id,round,home,away,leg]) => ({id,round,leg,home,away,homeScore:"",awayScore:"",homePens:"",awayPens:"",played:false}))
 });
 function normalizeState(value) {
   if (!value || value.version !== 2) return seed();
@@ -74,6 +80,9 @@ function normalizeState(value) {
     const saved = value.teams?.find(item => item.id === team.id) || {};
     return {id:team.id,name:String(saved.name || ""),logo:typeof saved.logo === "string" ? saved.logo : ""};
   });
+  /* Si los datos guardados son de otro formato (p. ej. 4 equipos), los marcadores no
+     corresponden a estos cruces: se conservan los equipos y se empieza con resultados limpios. */
+  if (value.format !== FORMAT) return base;
   base.matches = base.matches.map(match => {
     const saved = value.matches?.find(item => item.id === match.id) || {};
     return {...match,homeScore:saved.homeScore ?? "",awayScore:saved.awayScore ?? "",homePens:saved.homePens ?? "",awayPens:saved.awayPens ?? "",played:Boolean(saved.played)};
@@ -123,13 +132,19 @@ function standings() {
   return rows.map(row => ({...row,dg:row.gf-row.gc}))
     .sort((a,b) => b.pts-a.pts || b.dg-a.dg || b.gf-a.gf || headToHead(a.id,b.id) || a.id.localeCompare(b.id));
 }
-/* Enfrentamiento directo: negativo si "a" le ganó a "b" en su partido de liga. */
+/* Enfrentamiento directo (suma de ida y vuelta): negativo si "a" le hizo más goles a "b". */
 function headToHead(a,b) {
-  const match = groupMatches().find(item => item.played && ((item.home === a && item.away === b) || (item.home === b && item.away === a)));
-  if (!match) return 0;
-  const goalsA = Number(match.home === a ? match.homeScore : match.awayScore);
-  const goalsB = Number(match.home === b ? match.homeScore : match.awayScore);
+  let goalsA = 0, goalsB = 0;
+  groupMatches().filter(item => item.played && ((item.home === a && item.away === b) || (item.home === b && item.away === a))).forEach(match => {
+    goalsA += Number(match.home === a ? match.homeScore : match.awayScore);
+    goalsB += Number(match.home === b ? match.homeScore : match.awayScore);
+  });
   return goalsB - goalsA;
+}
+/* El equipo que no juega ese partido de liga. */
+function restingTeam(match) {
+  if (!match || match.id === "final" || !match.home) return null;
+  return TEAM_IDS.find(id => id !== match.home && id !== match.away) || null;
 }
 /* Ganador de un partido; en empate decide por penales (solo la final los usa). */
 function winnerId(match) {
@@ -178,12 +193,13 @@ function matchHTML(match) {
     : '<strong class="match-score pending">VS</strong>';
   const rest = match.id === "m6" ? "Luego 5 min de descanso y la gran final" : "Luego 2 min de descanso";
   return '<article class="match-card ' + (isFinal ? "final-match" : "") + (live ? " is-live" : "") + '">' +
-    '<div class="match-top"><span>' + esc(match.round) + '</span><span class="match-state ' + (match.played ? "played" : live ? "live" : "") + '">' + (match.played ? "FINALIZADO" : live ? "● EN VIVO" : "PENDIENTE") + '</span></div>' +
+    '<div class="match-top"><span>' + esc(match.round) + (match.leg ? ' <em class="match-leg">' + match.leg + '</em>' : '') + '</span><span class="match-state ' + (match.played ? "played" : live ? "live" : "") + '">' + (match.played ? "FINALIZADO" : live ? "● EN VIVO" : "PENDIENTE") + '</span></div>' +
     '<div class="match-time">' + slotLabel(match.id) + '</div>' +
     '<div class="match-versus"><div class="match-side">' + logoHTML(home) + '<b>' + esc(teamName(match.home)) + '</b></div>' +
     (isFinal ? '<span class="cup-center" aria-label="Copa">🏆</span>' : '<span class="versus">VS</span>') +
     '<div class="match-side">' + logoHTML(away) + '<b>' + esc(teamName(match.away)) + '</b></div></div>' +
-    score + '<div class="match-duration">12 min de juego <span>·</span> <b>' + rest + '</b></div></article>';
+    score + (restingTeam(match) ? '<div class="match-rest">😴 Descansa: <b>' + esc(teamName(restingTeam(match))) + '</b></div>' : '') +
+    '<div class="match-duration">12 min de juego <span>·</span> <b>' + rest + '</b></div></article>';
 }
 function renderMatches() {
   $("#match-list").innerHTML = groupMatches().map(matchHTML).join("");
@@ -241,6 +257,10 @@ function sideName(id) {
 function sideLogo(id) {
   return logoHTML(id ? team(id) : {id:"?",name:"Por definir",logo:""},"live-logo");
 }
+function restLine(match) {
+  const id = restingTeam(match);
+  return id ? '<p class="live-rest">😴 Descansa: <b>' + esc(sideName(id)) + '</b></p>' : '';
+}
 function boardHTML(match,center) {
   return '<div class="live-board"><div class="live-side">' + sideLogo(match.home) + '<b>' + esc(sideName(match.home)) + '</b></div>' +
     '<div class="live-center">' + center + '</div>' +
@@ -276,13 +296,14 @@ function renderLive() {
       '<div class="live-progress"><i data-live-bar style="width:' + ((t - start) / (end - start) * 100).toFixed(1) + '%"><span class="live-ball" aria-hidden="true">⚽</span></i></div>' +
       (hasPens(match) ? '<p class="live-pens">' + pensText(match) + '</p>' : '') +
       '<p class="live-remaining">Quedan <b data-live-clock>' + countdown(end - t) + '</b>' + (delayMinutes() ? ' · <span class="live-delay">' + delayText() + '</span>' : '') + '</p>' +
+      restLine(match) +
       upNextHTML(status.next,status.next?.id === "final" ? "Gran final" : "Siguiente");
   } else if (status.phase === "before" || status.phase === "break") {
     const match = status.next;
     const isBefore = status.phase === "before";
     html = '<div class="live-head"><span class="live-badge ' + (isBefore ? "soon" : "rest") + '">' + (isBefore ? "PRÓXIMAMENTE" : "DESCANSO") + '</span><span>' +
       esc(match.round) + ' · ' + slotLabel(match.id) + '</span></div>' +
-      boardHTML(match,'<span class="live-label">' + (isBefore ? "Arranca en" : "Empieza en") + '</span><strong class="live-countdown" data-live-clock>' + countdown(slotDate(match.id,"start") - t) + '</strong>') +
+      restLine(match) + boardHTML(match,'<span class="live-label">' + (isBefore ? "Arranca en" : "Empieza en") + '</span><strong class="live-countdown" data-live-clock>' + countdown(slotDate(match.id,"start") - t) + '</strong>') +
       '<p class="live-remaining">' + (delayMinutes() ? '<span class="live-delay">' + delayText() + '</span> · ' : '') + (isBefore ? "Sábado 12 de diciembre · " + startLabel("m1") + " · " + EVENT.venue : (match.id === "final" ? "Prepárense: se viene la gran final 🏆" : "Hidratación · el siguiente equipo a la cancha")) + '</p>';
   } else {
     const final = finalMatch();
@@ -481,7 +502,7 @@ function removeWhiteEdges(src) {
   });
 }
 function adminViewTeams() {
-  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">CONFIGURACIÓN</p><h2>Equipos y escudos</h2><p>Completa los cuatro equipos con su nombre y escudo.</p></div></div>' +
+  $("#admin-editor").innerHTML = '<div class="admin-title"><div><p class="eyebrow">CONFIGURACIÓN</p><h2>Equipos y escudos</h2><p>Completa los tres equipos con su nombre y escudo.</p></div></div>' +
     '<div class="admin-team-grid">' + state.teams.map(item =>
       '<article class="admin-team-card"><div class="admin-team-label">EQUIPO ' + item.id + '</div>' +
       '<label>Nombre del equipo<input type="text" maxlength="40" data-name="' + item.id + '" value="' + esc(item.name) + '" placeholder="Escribe el nombre"></label>' +
