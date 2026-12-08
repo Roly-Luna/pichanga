@@ -297,10 +297,33 @@ tbody tr.qualified td:first-child{box-shadow:inset 3px 0 0 #1c9a58;font-weight:8
 
 /* ---- 3 equipos: ida/vuelta y descanso ---- */
 .match-leg{margin-left:6px;padding:2px 7px;border-radius:20px;background:#eef2ff;color:#4a55a2;font-size:10px;font-style:normal;letter-spacing:.5px;text-transform:uppercase}
-.match-rest{margin:6px 0 2px;color:var(--muted);text-align:center;font-size:13px}
-.match-rest b{color:#304237}
-.live-rest{margin:10px 0 0;color:#b9cfc1;text-align:center;font-size:13px}
-.live-rest b{color:#fff}
 @media(max-width:700px){.team-card{padding:14px 6px}.team-card-name{font-size:13px}.team-tag{font-size:9px;padding:4px 6px}}
 [data-theme=dark] .match-leg{background:#262f55;color:#c3cbff}
-[data-theme=dark] .match-rest b{color:#f3f8f4}
+
+/* ---- Movimiento ---- */
+.trophy{display:inline-block;filter:drop-shadow(0 0 6px #ffd54a99);animation:trophy-glow 2.4s ease-in-out infinite}
+.trophy-big{animation:trophy-glow 2.4s ease-in-out infinite,trophy-float 3s ease-in-out infinite}
+@keyframes trophy-glow{0%,100%{filter:drop-shadow(0 0 4px #ffd54a66)}50%{filter:drop-shadow(0 0 16px #ffd54a) drop-shadow(0 0 30px #ffb30080) brightness(1.15)}}
+@keyframes trophy-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.final-card{position:relative;overflow:hidden}
+.final-card::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(105deg,transparent,#fff3c866,transparent);transform:skewX(-18deg);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+.hero-ball span{display:inline-block;animation:ball-bounce 2.6s ease-in-out infinite}
+@keyframes ball-bounce{0%,100%{transform:translateY(0) rotate(0)}45%{transform:translateY(-16px) rotate(160deg)}55%{transform:translateY(-16px) rotate(200deg)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff14 50%,transparent 70%);background-size:250% 100%;animation:hero-sweep 7s linear infinite;pointer-events:none}
+@keyframes hero-sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+.view:not(.hidden) .team-card,.view:not(.hidden) .match-card,.view:not(.hidden) .table-wrap,.view:not(.hidden) .final-card{animation:rise .45s ease-out backwards}
+.view:not(.hidden) .team-card:nth-child(2),.view:not(.hidden) .match-card:nth-child(2){animation-delay:.06s}
+.view:not(.hidden) .team-card:nth-child(3),.view:not(.hidden) .match-card:nth-child(3){animation-delay:.12s}
+.view:not(.hidden) .match-card:nth-child(4){animation-delay:.18s}
+.view:not(.hidden) .match-card:nth-child(5){animation-delay:.24s}
+.view:not(.hidden) .match-card:nth-child(6){animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.live-done .trophy-big{font-size:52px}
+[data-theme=dark] .final-card::after{background:linear-gradient(105deg,transparent,#ffd54a22,transparent)}
+/* ---- Fondo del panel en vivo en movimiento ---- */
+.live-panel{position:relative;overflow:hidden;isolation:isolate}
+.live-panel::before{content:"";position:absolute;inset:-45%;z-index:-1;background:radial-gradient(circle at 30% 35%,#22a05e99 0,transparent 30%),radial-gradient(circle at 72% 62%,#c8f26b2e 0,transparent 26%),radial-gradient(circle at 55% 20%,#1f6b4380 0,transparent 32%);animation:live-glow 9s ease-in-out infinite alternate;pointer-events:none}
+.live-panel::after{content:"";position:absolute;left:50%;top:50%;z-index:-1;width:220px;height:220px;margin:-110px 0 0 -110px;border:2px solid #ffffff10;border-radius:50%;box-shadow:0 0 0 60px #ffffff05;animation:live-ring 4s ease-in-out infinite;pointer-events:none}
+@keyframes live-glow{0%{transform:translate(-10%,-6%) rotate(0deg)}50%{transform:translate(6%,4%) rotate(14deg)}100%{transform:translate(10%,-4%) rotate(28deg)}}
+@keyframes live-ring{0%,100%{transform:scale(.9);opacity:.5}50%{transform:scale(1.12);opacity:1}}

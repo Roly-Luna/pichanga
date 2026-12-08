@@ -141,11 +141,6 @@ function headToHead(a,b) {
   });
   return goalsB - goalsA;
 }
-/* El equipo que no juega ese partido de liga. */
-function restingTeam(match) {
-  if (!match || match.id === "final" || !match.home) return null;
-  return TEAM_IDS.find(id => id !== match.home && id !== match.away) || null;
-}
 /* Ganador de un partido; en empate decide por penales (solo la final los usa). */
 function winnerId(match) {
   if (!match?.played || !match.home || !match.away) return null;
@@ -196,9 +191,9 @@ function matchHTML(match) {
     '<div class="match-top"><span>' + esc(match.round) + (match.leg ? ' <em class="match-leg">' + match.leg + '</em>' : '') + '</span><span class="match-state ' + (match.played ? "played" : live ? "live" : "") + '">' + (match.played ? "FINALIZADO" : live ? "● EN VIVO" : "PENDIENTE") + '</span></div>' +
     '<div class="match-time">' + slotLabel(match.id) + '</div>' +
     '<div class="match-versus"><div class="match-side">' + logoHTML(home) + '<b>' + esc(teamName(match.home)) + '</b></div>' +
-    (isFinal ? '<span class="cup-center" aria-label="Copa">🏆</span>' : '<span class="versus">VS</span>') +
+    (isFinal ? '<span class="cup-center trophy" aria-label="Copa">🏆</span>' : '<span class="versus">VS</span>') +
     '<div class="match-side">' + logoHTML(away) + '<b>' + esc(teamName(match.away)) + '</b></div></div>' +
-    score + (restingTeam(match) ? '<div class="match-rest">😴 Descansa: <b>' + esc(teamName(restingTeam(match))) + '</b></div>' : '') +
+    score +
     '<div class="match-duration">12 min de juego <span>·</span> <b>' + rest + '</b></div></article>';
 }
 function renderMatches() {
@@ -231,13 +226,13 @@ function renderFinal() {
   const champion = winnerId(match);
   const home = match.home ? team(match.home) : {id:"?",name:"Por definir",logo:""};
   const away = match.away ? team(match.away) : {id:"?",name:"Por definir",logo:""};
-  $("#final-card").innerHTML = '<p class="final-kicker">🏆 POR LA COPA</p><div class="final-versus">' +
+  $("#final-card").innerHTML = '<p class="final-kicker"><span class="trophy">🏆</span> POR LA COPA</p><div class="final-versus">' +
     '<div class="final-team">' + logoHTML(home,"final-logo") + '<strong>' + esc(home.name.trim() || "Por definir") + '</strong></div>' +
-    '<div class="final-middle"><span>🏆</span><b>VS</b></div>' +
+    '<div class="final-middle"><span class="trophy trophy-big">🏆</span><b>VS</b></div>' +
     '<div class="final-team">' + logoHTML(away,"final-logo") + '<strong>' + esc(away.name.trim() || "Por definir") + '</strong></div>' +
     '</div><div class="final-status">' + (qualified.length === 2 ? (match.played ? "FINALIZADO" : "FINALISTAS CLASIFICADOS") : "SE DEFINIRÁ AL COMPLETAR LOS 6 PARTIDOS") + '</div>' +
     (match.played ? '<div class="final-result">Resultado: ' + match.homeScore + ' – ' + match.awayScore + (hasPens(match) ? '<small>' + pensText(match) + '</small>' : '') + '</div>' : '') +
-    (champion ? '<div class="final-champion">🏆 Campeón: <b>' + esc(teamName(champion)) + '</b></div>' : '') +
+    (champion ? '<div class="final-champion"><span class="trophy">🏆</span> Campeón: <b>' + esc(teamName(champion)) + '</b></div>' : '') +
     '<p class="final-time">' + slotLabel("final") + '</p>' +
     '<p class="final-duration">15 min de juego · después de 5 min de descanso</p>';
 }
@@ -256,10 +251,6 @@ function sideName(id) {
 }
 function sideLogo(id) {
   return logoHTML(id ? team(id) : {id:"?",name:"Por definir",logo:""},"live-logo");
-}
-function restLine(match) {
-  const id = restingTeam(match);
-  return id ? '<p class="live-rest">😴 Descansa: <b>' + esc(sideName(id)) + '</b></p>' : '';
 }
 function boardHTML(match,center) {
   return '<div class="live-board"><div class="live-side">' + sideLogo(match.home) + '<b>' + esc(sideName(match.home)) + '</b></div>' +
@@ -296,20 +287,19 @@ function renderLive() {
       '<div class="live-progress"><i data-live-bar style="width:' + ((t - start) / (end - start) * 100).toFixed(1) + '%"><span class="live-ball" aria-hidden="true">⚽</span></i></div>' +
       (hasPens(match) ? '<p class="live-pens">' + pensText(match) + '</p>' : '') +
       '<p class="live-remaining">Quedan <b data-live-clock>' + countdown(end - t) + '</b>' + (delayMinutes() ? ' · <span class="live-delay">' + delayText() + '</span>' : '') + '</p>' +
-      restLine(match) +
       upNextHTML(status.next,status.next?.id === "final" ? "Gran final" : "Siguiente");
   } else if (status.phase === "before" || status.phase === "break") {
     const match = status.next;
     const isBefore = status.phase === "before";
     html = '<div class="live-head"><span class="live-badge ' + (isBefore ? "soon" : "rest") + '">' + (isBefore ? "PRÓXIMAMENTE" : "DESCANSO") + '</span><span>' +
       esc(match.round) + ' · ' + slotLabel(match.id) + '</span></div>' +
-      restLine(match) + boardHTML(match,'<span class="live-label">' + (isBefore ? "Arranca en" : "Empieza en") + '</span><strong class="live-countdown" data-live-clock>' + countdown(slotDate(match.id,"start") - t) + '</strong>') +
+      boardHTML(match,'<span class="live-label">' + (isBefore ? "Arranca en" : "Empieza en") + '</span><strong class="live-countdown" data-live-clock>' + countdown(slotDate(match.id,"start") - t) + '</strong>') +
       '<p class="live-remaining">' + (delayMinutes() ? '<span class="live-delay">' + delayText() + '</span> · ' : '') + (isBefore ? "Sábado 12 de diciembre · " + startLabel("m1") + " · " + EVENT.venue : (match.id === "final" ? "Prepárense: se viene la gran final 🏆" : "Hidratación · el siguiente equipo a la cancha")) + '</p>';
   } else {
     const final = finalMatch();
     const champion = winnerId(final) ? sideName(winnerId(final)) : "";
     html = '<div class="live-head"><span class="live-badge done">FINALIZADO</span><span>Gracias por jugar</span></div>' +
-      '<div class="live-done">' + (champion ? '🏆<strong>' + esc(champion) + '</strong><span>Campeón de PICHANGA' + (hasPens(final) ? ' · ' + pensText(final) : '') + '</span>' : '🏁<strong>Torneo terminado</strong><span>Revisa resultados y tabla</span>') + '</div>';
+      '<div class="live-done">' + (champion ? '<span class="trophy trophy-big">🏆</span><strong>' + esc(champion) + '</strong><span>Campeón de PICHANGA' + (hasPens(final) ? ' · ' + pensText(final) : '') + '</span>' : '🏁<strong>Torneo terminado</strong><span>Revisa resultados y tabla</span>') + '</div>';
   }
   html += timelineHTML(status);
   document.querySelectorAll("[data-live]").forEach(panel => { panel.innerHTML = html; });
@@ -720,7 +710,6 @@ function applyTheme(theme) {
 document.addEventListener("click",event => {
   if (!event.target.closest("[data-theme-toggle]")) return;
   const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  localStorage.setItem("pichanga-theme",theme);
   applyTheme(theme);
 });
 applyTheme(document.documentElement.dataset.theme || "light");
