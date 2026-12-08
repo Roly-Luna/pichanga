@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8bc8a0;outline-offse
 .section-heading h2{margin:0;color:var(--ink);font:700 28px "Space Grotesk",sans-serif;letter-spacing:-.6px}
 .section-heading .eyebrow{margin-bottom:5px}
 .section-note{color:var(--muted);font-size:13px;text-align:right}
-.team-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .team-card{display:flex;min-width:0;flex-direction:column;align-items:center;gap:10px;padding:22px 12px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:center;box-shadow:0 7px 22px #18392308}
 .team-logo,.table-logo,.final-logo,.preview-logo{display:grid;place-items:center;flex-shrink:0;overflow:hidden;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#f1f8f3,#e4f0e7);color:var(--green);font:700 17px "Space Grotesk"}
 .team-logo{width:62px;height:62px}.team-logo img,.table-logo img,.final-logo img,.preview-logo img{width:100%;height:100%;object-fit:cover}
@@ -82,7 +82,7 @@ footer strong{color:var(--green);font:700 14px "Space Grotesk"}
 .admin-tab.active{background:#eaf5ed;color:#176b3e}
 #admin-editor{display:grid;gap:13px}
 .admin-title{margin-bottom:3px}.admin-title h2{margin:0;font:700 22px "Space Grotesk"}.admin-title p:not(.eyebrow){margin:6px 0 0;color:#68756c;font-size:14px}
-.admin-team-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .admin-team-card,.score-editor-card{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:15px;background:#fff}
 .admin-team-label{color:#568264;font-size:12px;font-weight:800;letter-spacing:1px}
 .admin-team-card label,.score-editor-row label{display:grid;gap:6px;color:#3d5043;font-size:13px;font-weight:800}
@@ -178,7 +178,7 @@ tbody tr.qualified td:first-child{box-shadow:inset 3px 0 0 #1c9a58;font-weight:8
  .container{padding:14px 13px 24px}.hero{min-height:190px;padding:23px 20px;border-radius:17px}.hero h1{font-size:39px}.hero-copy>p:not(.eyebrow){max-width:240px;font-size:14px}.hero-ball{margin-right:0;font-size:68px}.duration{max-width:260px;gap:5px;padding:8px 10px;font-size:12px}.duration b{width:100%;margin-left:0}
  .tabs{top:62px;gap:3px;margin-top:12px;padding:4px;border-radius:11px}.tab{min-height:44px;padding:7px 3px;font-size:12px}
  .view{padding-top:23px}.section-heading{align-items:flex-start;flex-direction:column;margin-bottom:13px}.section-heading h2{font-size:25px}.section-note{text-align:left}
- .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.team-card{gap:8px;padding:17px 8px}.team-logo{width:54px;height:54px}
+ .team-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.team-card{gap:8px;padding:17px 8px}.team-logo{width:54px;height:54px}
  .match-list{grid-template-columns:1fr;gap:9px}.match-card{padding:14px}.match-versus{margin:12px 0 9px}
  .final-card{padding:20px 12px}.final-versus{gap:5px;margin:20px auto 15px}.final-logo{width:61px;height:61px;border-radius:16px}.final-team strong{font-size:15px}.final-middle span{font-size:25px}
  table{min-width:0}th,td{padding:13px 5px;font-size:14px}th{font-size:11px;letter-spacing:.2px}td strong{font-size:17px}.table-team{gap:7px;white-space:normal;font-size:14px}.table-logo{width:30px;height:30px}
@@ -294,3 +294,13 @@ tbody tr.qualified td:first-child{box-shadow:inset 3px 0 0 #1c9a58;font-weight:8
 [data-theme=dark] .pens-row input{border-color:#5c4a22;background:#0f1c15;color:#f3f8f4}
 [data-theme=dark] .final-result small,[data-theme=dark] .final-champion{color:#ffcf6b}
 [data-theme=dark] .danger-btn{border-color:#6a2a2a;color:#ff9a9a}
+
+/* ---- 3 equipos: ida/vuelta y descanso ---- */
+.match-leg{margin-left:6px;padding:2px 7px;border-radius:20px;background:#eef2ff;color:#4a55a2;font-size:10px;font-style:normal;letter-spacing:.5px;text-transform:uppercase}
+.match-rest{margin:6px 0 2px;color:var(--muted);text-align:center;font-size:13px}
+.match-rest b{color:#304237}
+.live-rest{margin:10px 0 0;color:#b9cfc1;text-align:center;font-size:13px}
+.live-rest b{color:#fff}
+@media(max-width:700px){.team-card{padding:14px 6px}.team-card-name{font-size:13px}.team-tag{font-size:9px;padding:4px 6px}}
+[data-theme=dark] .match-leg{background:#262f55;color:#c3cbff}
+[data-theme=dark] .match-rest b{color:#f3f8f4}
