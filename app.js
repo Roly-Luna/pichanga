@@ -185,7 +185,7 @@ function matchHTML(match) {
   const live = !match.played && liveStatus().match === match;
   const score = match.played || (live && hasScore(match))
     ? '<strong class="match-score' + (live ? " live" : "") + '">' + Number(match.homeScore) + '<span>–</span>' + Number(match.awayScore) + '</strong>'
-    : '<strong class="match-score pending">VS</strong>';
+    : '';
   const rest = match.id === "m6" ? "Luego 5 min de descanso y la gran final" : "Luego 2 min de descanso";
   return '<article class="match-card ' + (isFinal ? "final-match" : "") + (live ? " is-live" : "") + '">' +
     '<div class="match-top"><span>' + esc(match.round) + (match.leg ? ' <em class="match-leg">' + match.leg + '</em>' : '') + '</span><span class="match-state ' + (match.played ? "played" : live ? "live" : "") + '">' + (match.played ? "FINALIZADO" : live ? "● EN VIVO" : "PENDIENTE") + '</span></div>' +

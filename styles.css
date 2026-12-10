@@ -327,3 +327,9 @@ tbody tr.qualified td:first-child{box-shadow:inset 3px 0 0 #1c9a58;font-weight:8
 .live-panel::after{content:"";position:absolute;left:50%;top:50%;z-index:-1;width:220px;height:220px;margin:-110px 0 0 -110px;border:2px solid #ffffff10;border-radius:50%;box-shadow:0 0 0 60px #ffffff05;animation:live-ring 4s ease-in-out infinite;pointer-events:none}
 @keyframes live-glow{0%{transform:translate(-10%,-6%) rotate(0deg)}50%{transform:translate(6%,4%) rotate(14deg)}100%{transform:translate(10%,-4%) rotate(28deg)}}
 @keyframes live-ring{0%,100%{transform:scale(.9);opacity:.5}50%{transform:scale(1.12);opacity:1}}
+
+/* Logos de equipos en partidos: flotan y brillan en su sitio */
+.match-side .team-logo{animation:logo-float 3s ease-in-out infinite,logo-glow 3s ease-in-out infinite}
+.match-side:last-child .team-logo{animation-delay:-1.5s}
+@keyframes logo-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.04)}}
+@keyframes logo-glow{0%,100%{box-shadow:0 0 0 0 #2f9e5a00}50%{box-shadow:0 0 14px 2px #2f9e5a66}}
