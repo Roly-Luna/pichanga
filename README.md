@@ -7,7 +7,7 @@ Aplicación web mobile-first para organizar un torneo de fútbol 7 con tres equi
 - Panel privado para actualizar los tres equipos, subir sus escudos y registrar los resultados.
 - Los dos primeros de la fase de liga clasifican a la final.
 - Sábado 12 de diciembre de 2026, de 7:00 PM a 9:00 PM aprox., en Cancha La 10 (https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9).
-- Cada partido dura 12 minutos con 2 minutos de descanso entre partidos; tras el partido 6 hay 5 minutos de descanso y la gran final dura 15 minutos.
+- Cada partido dura 15 minutos con 1 minuto de descanso entre partidos; tras el partido 6 hay 2 minutos de descanso y la gran final dura 15 minutos.
 - Control de horario para el administrador: «Empieza ahora» ajusta todo el horario si un partido arranca tarde; también ±1 min, +5 min y «A tiempo».
 - La final empatada se define por penales. En la tabla, el desempate es: diferencia de goles, goles a favor y enfrentamiento directo.
 - Aviso de «¡GOL!» en pantalla para el público cuando sube el marcador del partido en vivo.
@@ -21,14 +21,14 @@ Aplicación web mobile-first para organizar un torneo de fútbol 7 con tres equi
 
 ## Calendario
 La fase de liga tiene seis partidos: todos contra todos, ida y vuelta. El orden es rotativo para repartir el descanso: nadie juega tres partidos seguidos y cada equipo descansa exactamente dos partidos, uno cada tres.
-1. 7:00 – 7:12 PM · Equipo A vs. Equipo B (ida) · descansa C
-2. 7:14 – 7:26 PM · Equipo B vs. Equipo C (ida) · descansa A
-3. 7:28 – 7:40 PM · Equipo C vs. Equipo A (ida) · descansa B
-4. 7:42 – 7:54 PM · Equipo B vs. Equipo A (vuelta) · descansa C
-5. 7:56 – 8:08 PM · Equipo C vs. Equipo B (vuelta) · descansa A
-6. 8:10 – 8:22 PM · Equipo A vs. Equipo C (vuelta) · descansa B
+1. 7:00 – 7:15 PM · Equipo A vs. Equipo B (ida) · descansa C
+2. 7:16 – 7:31 PM · Equipo B vs. Equipo C (ida) · descansa A
+3. 7:32 – 7:47 PM · Equipo C vs. Equipo A (ida) · descansa B
+4. 7:48 – 8:03 PM · Equipo B vs. Equipo A (vuelta) · descansa C
+5. 8:04 – 8:19 PM · Equipo C vs. Equipo B (vuelta) · descansa A
+6. 8:20 – 8:35 PM · Equipo A vs. Equipo C (vuelta) · descansa B
 
-Descanso de 5 minutos y gran final de 8:27 a 8:42 PM.
+Descanso de 2 minutos y gran final de 8:37 a 8:52 PM.
 
 El séptimo partido es la gran final entre los dos primeros de la tabla. La final no modifica la clasificación de la fase de liga.
 
