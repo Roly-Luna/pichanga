@@ -333,3 +333,12 @@ tbody tr.qualified td:first-child{box-shadow:inset 3px 0 0 #1c9a58;font-weight:8
 .match-side:last-child .team-logo{animation-delay:-1.5s}
 @keyframes logo-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.04)}}
 @keyframes logo-glow{0%,100%{box-shadow:0 0 0 0 #2f9e5a00}50%{box-shadow:0 0 14px 2px #2f9e5a66}}
+
+/* Lugar del evento: botón llamativo que brilla */
+.event-info a.venue-link{position:relative;display:inline-flex;align-items:center;gap:8px;margin-top:3px;padding:8px 14px 8px 10px;overflow:hidden;border:1px solid #c8f26b88;border-radius:999px;background:#c8f26b1f;color:#fff;font-weight:800;text-decoration:none;animation:venue-glow 2.2s ease-in-out infinite;transition:transform .15s,background .15s}
+.event-info a.venue-link:hover{transform:scale(1.04);background:#c8f26b33}
+.venue-link em{padding:3px 9px;border-radius:999px;background:var(--lime);color:#0b2618;font-style:normal;font-size:12px;font-weight:800}
+.venue-pin{display:inline-block;animation:venue-pin 1.4s ease-in-out infinite}
+.venue-link::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);animation:shine 3s ease-in-out infinite;pointer-events:none}
+@keyframes venue-glow{0%,100%{box-shadow:0 0 0 0 #c8f26b00}50%{box-shadow:0 0 18px 3px #c8f26b88}}
+@keyframes venue-pin{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}

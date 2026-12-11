@@ -18,11 +18,11 @@ const fixtures = [
   ["m6","Partido 6","A","C","Vuelta"],
   ["final","Gran final",null,null,""]
 ];
-/* Horario: 12 de diciembre de 2026, Cancha La 10. Partidos de 12 min + 2 min de descanso;
-   tras el partido 6, 5 min de descanso y gran final de 15 min. Hora local del dispositivo.
+/* Horario: 12 de diciembre de 2026, Cancha La 10. Partidos de 15 min + 1 min de descanso;
+   tras el partido 6, 2 min de descanso y gran final de 15 min. Hora local del dispositivo.
    El administrador puede mover todo el horario con el control de retraso (state.delay, en segundos). */
 const EVENT = {year:2026,month:11,day:12,venue:"Cancha La 10",map:"https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9"};
-let KICKOFF = 19 * 60, GAME = 12, REST = 2, FINAL_REST = 5, FINAL_GAME = 15;
+let KICKOFF = 19 * 60, GAME = 15, REST = 1, FINAL_REST = 2, FINAL_GAME = 15;
 /* Modo prueba SOLO en local: ?inicio=14:15&duracion=2 mueve el torneo a HOY a esa hora,
    con partidos de N minutos (descansos de 1 min). En el sitio publicado se ignora. */
 const testParams = new URLSearchParams(location.search);
@@ -186,7 +186,7 @@ function matchHTML(match) {
   const score = match.played || (live && hasScore(match))
     ? '<strong class="match-score' + (live ? " live" : "") + '">' + Number(match.homeScore) + '<span>–</span>' + Number(match.awayScore) + '</strong>'
     : '';
-  const rest = match.id === "m6" ? "Luego 5 min de descanso y la gran final" : "Luego 2 min de descanso";
+  const rest = match.id === "m6" ? "Luego " + FINAL_REST + " min de descanso y la gran final" : "Luego " + REST + " min de descanso";
   return '<article class="match-card ' + (isFinal ? "final-match" : "") + (live ? " is-live" : "") + '">' +
     '<div class="match-top"><span>' + esc(match.round) + (match.leg ? ' <em class="match-leg">' + match.leg + '</em>' : '') + '</span><span class="match-state ' + (match.played ? "played" : live ? "live" : "") + '">' + (match.played ? "FINALIZADO" : live ? "● EN VIVO" : "PENDIENTE") + '</span></div>' +
     '<div class="match-time">' + slotLabel(match.id) + '</div>' +
@@ -194,7 +194,7 @@ function matchHTML(match) {
     (isFinal ? '<span class="cup-center trophy" aria-label="Copa">🏆</span>' : '<span class="versus">VS</span>') +
     '<div class="match-side">' + logoHTML(away) + '<b>' + esc(teamName(match.away)) + '</b></div></div>' +
     score +
-    '<div class="match-duration">12 min de juego <span>·</span> <b>' + rest + '</b></div></article>';
+    '<div class="match-duration">' + GAME + ' min de juego <span>·</span> <b>' + rest + '</b></div></article>';
 }
 function renderMatches() {
   $("#match-list").innerHTML = groupMatches().map(matchHTML).join("");
@@ -234,7 +234,7 @@ function renderFinal() {
     (match.played ? '<div class="final-result">Resultado: ' + match.homeScore + ' – ' + match.awayScore + (hasPens(match) ? '<small>' + pensText(match) + '</small>' : '') + '</div>' : '') +
     (champion ? '<div class="final-champion"><span class="trophy">🏆</span> Campeón: <b>' + esc(teamName(champion)) + '</b></div>' : '') +
     '<p class="final-time">' + slotLabel("final") + '</p>' +
-    '<p class="final-duration">15 min de juego · después de 5 min de descanso</p>';
+    '<p class="final-duration">' + FINAL_GAME + ' min de juego · después de ' + FINAL_REST + ' min de descanso</p>';
 }
 function liveStatus(t = now()) {
   const list = state.matches;
