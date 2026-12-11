@@ -342,3 +342,22 @@ tbody tr.qualified td:first-child{box-shadow:inset 3px 0 0 #1c9a58;font-weight:8
 .venue-link::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);animation:shine 3s ease-in-out infinite;pointer-events:none}
 @keyframes venue-glow{0%,100%{box-shadow:0 0 0 0 #c8f26b00}50%{box-shadow:0 0 18px 3px #c8f26b88}}
 @keyframes venue-pin{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+/* ¿Cómo llegar? */
+.location-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:center;margin-top:18px;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 12px 32px #0c4d2d0d}
+.location-info h2{margin:0 0 6px;color:var(--ink);font:700 26px "Space Grotesk",sans-serif;letter-spacing:-.5px}
+.location-info h2 small{color:var(--muted);font-size:15px;font-weight:600}
+.location-address{margin:0 0 14px;color:var(--muted);font-size:15px;font-weight:600}
+.location-field{display:inline-flex;align-items:center;gap:10px;margin-bottom:14px;padding:8px 8px 8px 14px;border-radius:14px;background:linear-gradient(125deg,#0b2618,#13603a);color:#fff;font-size:14px;font-weight:700;animation:venue-glow 2.2s ease-in-out infinite}
+.location-field strong{padding:6px 12px;border-radius:10px;background:var(--lime);color:#0b2618;font:700 20px "Space Grotesk",sans-serif;letter-spacing:.5px}
+.location-alert{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:#fff3d6;color:#7a4e00;font-size:14px}
+.location-tip{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
+.location-btn{display:inline-flex;align-items:center;text-decoration:none}
+.location-map{position:relative;display:block;overflow:hidden;border-radius:16px;box-shadow:0 8px 24px #0002}
+.location-map img{display:block;width:100%;height:auto;transition:transform .3s}
+.location-map:hover img{transform:scale(1.03)}
+.location-map-tag{position:absolute;right:10px;bottom:10px;padding:5px 10px;border-radius:999px;background:#000a;color:#fff;font-size:12px;font-weight:700}
+.venue-field{padding:1px 7px;border-radius:6px;background:var(--lime);color:#0b2618}
+@media(max-width:700px){.location-card{grid-template-columns:1fr;padding:16px;gap:16px}.location-map{order:-1}}
+[data-theme=dark] .location-info h2{color:#f3f8f4}
+[data-theme=dark] .location-alert{background:#4a3a1866;color:#ffd98a}
