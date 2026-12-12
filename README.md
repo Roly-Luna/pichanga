@@ -6,7 +6,7 @@ Aplicación web mobile-first para organizar un torneo de fútbol 7 con tres equi
 - Vista pública sin iniciar sesión: equipos y escudos, calendario de siete partidos, resultados y tabla de clasificación.
 - Panel privado para actualizar los tres equipos, subir sus escudos y registrar los resultados.
 - Los dos primeros de la fase de liga clasifican a la final.
-- Sábado 12 de diciembre de 2026, de 7:00 PM a 9:00 PM aprox., en Cancha La 10 (https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9).
+- Sábado 12 de diciembre de 2026, de 7:00 PM a 9:00 PM aprox., en Cancha La 10 (Principal), Pablo Neruda 157, Surquillo 15038, **campo C2** (https://maps.app.goo.gl/VWAYr5X8nZHj7ScC8). Llegar puntuales.
 - Cada partido dura 15 minutos con 1 minuto de descanso entre partidos; tras el partido 6 hay 2 minutos de descanso y la gran final dura 15 minutos.
 - Control de horario para el administrador: «Empieza ahora» ajusta todo el horario si un partido arranca tarde; también ±1 min, +5 min y «A tiempo».
 - La final empatada se define por penales. En la tabla, el desempate es: diferencia de goles, goles a favor y enfrentamiento directo.

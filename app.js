@@ -21,7 +21,7 @@ const fixtures = [
 /* Horario: 12 de diciembre de 2026, Cancha La 10. Partidos de 15 min + 1 min de descanso;
    tras el partido 6, 2 min de descanso y gran final de 15 min. Hora local del dispositivo.
    El administrador puede mover todo el horario con el control de retraso (state.delay, en segundos). */
-const EVENT = {year:2026,month:11,day:12,venue:"Cancha La 10",map:"https://maps.app.goo.gl/aZEw1sh8FGUuk4PF9"};
+const EVENT = {year:2026,month:11,day:12,venue:"Cancha La 10 (C2)",map:"https://maps.app.goo.gl/VWAYr5X8nZHj7ScC8"};
 let KICKOFF = 19 * 60, GAME = 15, REST = 1, FINAL_REST = 2, FINAL_GAME = 15;
 /* Modo prueba SOLO en local: ?inicio=14:15&duracion=2 mueve el torneo a HOY a esa hora,
    con partidos de N minutos (descansos de 1 min). En el sitio publicado se ignora. */
